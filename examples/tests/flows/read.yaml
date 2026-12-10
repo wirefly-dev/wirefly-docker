@@ -1,0 +1,193 @@
+id: read
+label: Read
+nodes:
+- id: read-about
+  type: comment
+  x: 0
+  y: -90
+  config:
+    name: Read
+    text: Lists, inspects and measures the box at 4 s, while it runs.
+  wires: []
+- id: read-report
+  type: link-out
+  x: 1380
+  y: -90
+  config:
+    name: to the summary
+    channel: docker-tests-results
+  wires: []
+- id: read-host
+  type: server-ref
+  x: 0
+  y: -200
+  config:
+    server: host-connects-node
+  wires: []
+- id: read-containers-list-check
+  type: function
+  x: 920
+  y: 0
+  config:
+    name: 'check: Containers: list'
+    code:
+      $file: read/read-containers-list-check.py
+  wires:
+  - - read-containers-list-light
+    - read-report
+- id: read-containers-list-light
+  type: ui-light
+  x: 1150
+  y: 0
+  config:
+    name: 'Containers: list'
+    group: Tests
+    label: 'Read · Containers: list'
+    property: ok
+  wires: []
+- id: read-containers-list-node
+  type: docker-containers
+  x: 460
+  y: 0
+  config:
+    name: 'Containers: list'
+    container: wirefly-tests-*
+  wires:
+  - - read-containers-list-check
+  uses:
+    host: read-host
+- id: read-containers-list-wait
+  type: delay
+  x: 230
+  y: 0
+  config:
+    name: 4 s
+    seconds: 4
+  wires:
+  - - read-containers-list-node
+- id: read-containers-list-in
+  type: inject
+  x: 0
+  y: 0
+  config:
+    name: 'Containers: list'
+    once: true
+    payload: '"go"'
+  wires:
+  - - read-containers-list-wait
+- id: read-containers-inspect-check
+  type: function
+  x: 920
+  y: 140
+  config:
+    name: 'check: Containers: inspect'
+    code:
+      $file: read/read-containers-inspect-check.py
+  wires:
+  - - read-containers-inspect-light
+    - read-report
+- id: read-containers-inspect-light
+  type: ui-light
+  x: 1150
+  y: 140
+  config:
+    name: 'Containers: inspect'
+    group: Tests
+    label: 'Read · Containers: inspect'
+    property: ok
+  wires: []
+- id: read-containers-inspect-node
+  type: docker-containers
+  x: 460
+  y: 140
+  config:
+    name: 'Containers: inspect'
+    mode: inspect
+    container: wirefly-tests-box
+  wires:
+  - - read-containers-inspect-check
+  uses:
+    host: read-host
+- id: read-containers-inspect-wait
+  type: delay
+  x: 230
+  y: 140
+  config:
+    name: 4 s
+    seconds: 4
+  wires:
+  - - read-containers-inspect-node
+- id: read-containers-inspect-in
+  type: inject
+  x: 0
+  y: 140
+  config:
+    name: 'Containers: inspect'
+    once: true
+    payload: '"go"'
+  wires:
+  - - read-containers-inspect-wait
+- id: read-stats-measures-the-box-check
+  type: function
+  x: 920
+  y: 280
+  config:
+    name: 'check: Stats: measures the box'
+    code:
+      $file: read/read-stats-measures-the-box-check.py
+  wires:
+  - - read-stats-measures-the-box-light
+    - read-report
+- id: read-stats-measures-the-box-light
+  type: ui-light
+  x: 1150
+  y: 280
+  config:
+    name: 'Stats: measures the box'
+    group: Tests
+    label: 'Read · Stats: measures the box'
+    property: ok
+  wires: []
+- id: read-stats-measures-the-box-node
+  type: docker-stats
+  x: 460
+  y: 280
+  config:
+    name: 'Stats: measures the box'
+    container: wirefly-tests-box
+  wires:
+  - - read-stats-measures-the-box-check
+  uses:
+    host: read-host
+- id: read-stats-measures-the-box-wait
+  type: delay
+  x: 230
+  y: 280
+  config:
+    name: 4 s
+    seconds: 4
+  wires:
+  - - read-stats-measures-the-box-node
+- id: read-stats-measures-the-box-in
+  type: inject
+  x: 0
+  y: 280
+  config:
+    name: 'Stats: measures the box'
+    once: true
+    payload: '"go"'
+  wires:
+  - - read-stats-measures-the-box-wait
+- id: read-widget
+  type: docker-containers-widget
+  x: 0
+  y: 420
+  config:
+    name: the test containers
+    group: Tests
+    label: Test containers
+    container: wirefly-tests-*
+  wires:
+  - []
+  uses:
+    host: read-host

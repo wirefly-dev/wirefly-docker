@@ -1,0 +1,352 @@
+id: act
+label: Act
+nodes:
+- id: act-about
+  type: comment
+  x: 0
+  y: -90
+  config:
+    name: Act
+    text: Runs commands in the box, pauses it, and acts on a container that does not exist.
+  wires: []
+- id: act-report
+  type: link-out
+  x: 1380
+  y: -90
+  config:
+    name: to the summary
+    channel: docker-tests-results
+  wires: []
+- id: act-host
+  type: server-ref
+  x: 0
+  y: -200
+  config:
+    server: host-connects-node
+  wires: []
+- id: act-exec-a-shell-command-check
+  type: function
+  x: 920
+  y: 0
+  config:
+    name: 'check: Exec: a shell command'
+    code:
+      $file: act/act-exec-a-shell-command-check.py
+  wires:
+  - - act-exec-a-shell-command-light
+    - act-report
+- id: act-exec-a-shell-command-light
+  type: ui-light
+  x: 1150
+  y: 0
+  config:
+    name: 'Exec: a shell command'
+    group: Tests
+    label: 'Act · Exec: a shell command'
+    property: ok
+  wires: []
+- id: act-exec-a-shell-command-out0
+  type: function
+  x: 690
+  y: 0
+  config:
+    name: output 1
+    code:
+      $file: act/act-exec-a-shell-command-out0.py
+  wires:
+  - - act-exec-a-shell-command-check
+- id: act-exec-a-shell-command-out1
+  type: function
+  x: 690
+  y: 50
+  config:
+    name: output 2
+    code:
+      $file: act/act-exec-a-shell-command-out1.py
+  wires:
+  - - act-exec-a-shell-command-check
+- id: act-exec-a-shell-command-out2
+  type: function
+  x: 690
+  y: 100
+  config:
+    name: output 3
+    code:
+      $file: act/act-exec-a-shell-command-out2.py
+  wires:
+  - - act-exec-a-shell-command-check
+- id: act-exec-a-shell-command-node
+  type: docker-exec
+  x: 460
+  y: 0
+  config:
+    name: 'Exec: a shell command'
+    container: wirefly-tests-box
+    command: echo $((6*7))
+    shell: true
+  wires:
+  - - act-exec-a-shell-command-out0
+  - - act-exec-a-shell-command-out1
+  - - act-exec-a-shell-command-out2
+  uses:
+    host: act-host
+- id: act-exec-a-shell-command-wait
+  type: delay
+  x: 230
+  y: 0
+  config:
+    name: 4 s
+    seconds: 4
+  wires:
+  - - act-exec-a-shell-command-node
+- id: act-exec-a-shell-command-in
+  type: inject
+  x: 0
+  y: 0
+  config:
+    name: 'Exec: a shell command'
+    once: true
+    payload: '"go"'
+  wires:
+  - - act-exec-a-shell-command-wait
+- id: act-exec-a-missing-program-check
+  type: function
+  x: 920
+  y: 160
+  config:
+    name: 'check: Exec: a missing program'
+    code:
+      $file: act/act-exec-a-missing-program-check.py
+  wires:
+  - - act-exec-a-missing-program-light
+    - act-report
+- id: act-exec-a-missing-program-light
+  type: ui-light
+  x: 1150
+  y: 160
+  config:
+    name: 'Exec: a missing program'
+    group: Tests
+    label: 'Act · Exec: a missing program'
+    property: ok
+  wires: []
+- id: act-exec-a-missing-program-out0
+  type: function
+  x: 690
+  y: 160
+  config:
+    name: output 1
+    code:
+      $file: act/act-exec-a-missing-program-out0.py
+  wires:
+  - - act-exec-a-missing-program-check
+- id: act-exec-a-missing-program-out1
+  type: function
+  x: 690
+  y: 210
+  config:
+    name: output 2
+    code:
+      $file: act/act-exec-a-missing-program-out1.py
+  wires:
+  - - act-exec-a-missing-program-check
+- id: act-exec-a-missing-program-out2
+  type: function
+  x: 690
+  y: 260
+  config:
+    name: output 3
+    code:
+      $file: act/act-exec-a-missing-program-out2.py
+  wires:
+  - - act-exec-a-missing-program-check
+- id: act-exec-a-missing-program-node
+  type: docker-exec
+  x: 460
+  y: 160
+  config:
+    name: 'Exec: a missing program'
+    container: wirefly-tests-box
+    command: no-such-program
+  wires:
+  - - act-exec-a-missing-program-out0
+  - - act-exec-a-missing-program-out1
+  - - act-exec-a-missing-program-out2
+  uses:
+    host: act-host
+- id: act-exec-a-missing-program-wait
+  type: delay
+  x: 230
+  y: 160
+  config:
+    name: 4 s
+    seconds: 4
+  wires:
+  - - act-exec-a-missing-program-node
+- id: act-exec-a-missing-program-in
+  type: inject
+  x: 0
+  y: 160
+  config:
+    name: 'Exec: a missing program'
+    once: true
+    payload: '"go"'
+  wires:
+  - - act-exec-a-missing-program-wait
+- id: act-container-pause-check
+  type: function
+  x: 920
+  y: 320
+  config:
+    name: 'check: Container: pause'
+    code:
+      $file: act/act-container-pause-check.py
+  wires:
+  - - act-container-pause-light
+    - act-report
+- id: act-container-pause-light
+  type: ui-light
+  x: 1150
+  y: 320
+  config:
+    name: 'Container: pause'
+    group: Tests
+    label: 'Act · Container: pause'
+    property: ok
+  wires: []
+- id: act-container-pause-node
+  type: docker-container
+  x: 460
+  y: 320
+  config:
+    name: 'Container: pause'
+    container: wirefly-tests-box
+    action: pause
+  wires:
+  - - act-container-pause-check
+  uses:
+    host: act-host
+- id: act-container-pause-wait
+  type: delay
+  x: 230
+  y: 320
+  config:
+    name: 6 s
+    seconds: 6
+  wires:
+  - - act-container-pause-node
+- id: act-container-pause-in
+  type: inject
+  x: 0
+  y: 320
+  config:
+    name: 'Container: pause'
+    once: true
+    payload: '"go"'
+  wires:
+  - - act-container-pause-wait
+- id: act-container-unpause-check
+  type: function
+  x: 920
+  y: 460
+  config:
+    name: 'check: Container: unpause'
+    code:
+      $file: act/act-container-unpause-check.py
+  wires:
+  - - act-container-unpause-light
+    - act-report
+- id: act-container-unpause-light
+  type: ui-light
+  x: 1150
+  y: 460
+  config:
+    name: 'Container: unpause'
+    group: Tests
+    label: 'Act · Container: unpause'
+    property: ok
+  wires: []
+- id: act-container-unpause-node
+  type: docker-container
+  x: 460
+  y: 460
+  config:
+    name: 'Container: unpause'
+    container: wirefly-tests-box
+    action: unpause
+  wires:
+  - - act-container-unpause-check
+  uses:
+    host: act-host
+- id: act-container-unpause-wait
+  type: delay
+  x: 230
+  y: 460
+  config:
+    name: 7 s
+    seconds: 7
+  wires:
+  - - act-container-unpause-node
+- id: act-container-unpause-in
+  type: inject
+  x: 0
+  y: 460
+  config:
+    name: 'Container: unpause'
+    once: true
+    payload: '"go"'
+  wires:
+  - - act-container-unpause-wait
+- id: act-container-one-that-does-not-exist-check
+  type: function
+  x: 920
+  y: 600
+  config:
+    name: 'check: Container: one that does not exist'
+    code:
+      $file: act/act-container-one-that-does-not-exist-check.py
+  wires:
+  - - act-container-one-that-does-not-exist-light
+    - act-report
+- id: act-container-one-that-does-not-exist-light
+  type: ui-light
+  x: 1150
+  y: 600
+  config:
+    name: 'Container: one that does not exist'
+    group: Tests
+    label: 'Act · Container: one that does not exist'
+    property: ok
+  wires: []
+- id: act-container-one-that-does-not-exist-node
+  type: docker-container
+  x: 460
+  y: 600
+  config:
+    name: 'Container: one that does not exist'
+    container: wirefly-tests-nobody
+    action: restart
+  wires:
+  - []
+  uses:
+    host: act-host
+- id: act-container-one-that-does-not-exist-in
+  type: inject
+  x: 0
+  y: 600
+  config:
+    name: 'Container: one that does not exist'
+    once: true
+    payload: '"go"'
+  wires:
+  - - act-container-one-that-does-not-exist-node
+- id: act-container-one-that-does-not-exist-error
+  type: catch
+  x: 690
+  y: 660
+  config:
+    scope: selected nodes
+    nodes:
+    - act-container-one-that-does-not-exist-node
+  wires:
+  - - act-container-one-that-does-not-exist-check

@@ -1,0 +1,9 @@
+name: docker-tests
+flows:
+- summary
+- host
+- box
+- watch
+- read
+- act
+- jobs

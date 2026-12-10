@@ -1,0 +1,99 @@
+pages:
+- Tests
+layouts:
+  Tests:
+  - id: summary-light
+    x: 0
+    y: 0
+    w: 3
+    h: 1
+  - id: summary-text
+    x: 3
+    y: 0
+    w: 9
+    h: 1
+  - id: host-connects-light
+    x: 0
+    y: 1
+    w: 3
+    h: 1
+  - id: box-run-the-box-until-it-is-killed-light
+    x: 3
+    y: 1
+    w: 3
+    h: 1
+  - id: box-container-kill-light
+    x: 6
+    y: 1
+    w: 3
+    h: 1
+  - id: watch-events-start-then-die-light
+    x: 9
+    y: 1
+    w: 3
+    h: 1
+  - id: watch-logs-one-message-per-line-light
+    x: 0
+    y: 2
+    w: 3
+    h: 1
+  - id: read-containers-list-light
+    x: 3
+    y: 2
+    w: 3
+    h: 1
+  - id: read-containers-inspect-light
+    x: 6
+    y: 2
+    w: 3
+    h: 1
+  - id: read-stats-measures-the-box-light
+    x: 9
+    y: 2
+    w: 3
+    h: 1
+  - id: act-exec-a-shell-command-light
+    x: 0
+    y: 3
+    w: 3
+    h: 1
+  - id: act-exec-a-missing-program-light
+    x: 3
+    y: 3
+    w: 3
+    h: 1
+  - id: act-container-pause-light
+    x: 6
+    y: 3
+    w: 3
+    h: 1
+  - id: act-container-unpause-light
+    x: 9
+    y: 3
+    w: 3
+    h: 1
+  - id: act-container-one-that-does-not-exist-light
+    x: 0
+    y: 4
+    w: 3
+    h: 1
+  - id: jobs-run-output-and-exit-code-light
+    x: 3
+    y: 4
+    w: 3
+    h: 1
+  - id: jobs-run-timeout-light
+    x: 6
+    y: 4
+    w: 3
+    h: 1
+  - id: jobs-pull-busybox-light
+    x: 9
+    y: 4
+    w: 3
+    h: 1
+  - id: read-widget
+    x: 0
+    y: 5
+    w: 12
+    h: 4

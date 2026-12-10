@@ -1,0 +1,118 @@
+id: docker
+label: Docker
+nodes:
+# ---- The Docker host: empty address = this machine; ssh://user@host for another one
+- id: dk-host
+  type: docker-host
+  x: 0
+  y: -200
+  config:
+    name: This machine
+  wires: []
+
+# ---- 1. The containers on the dashboard (page "Docker"), with start, stop and restart buttons
+- id: dk-widget
+  type: docker-containers-widget
+  x: 0
+  y: -60
+  config:
+    name: Containers
+    group: Docker
+    label: Containers
+  wires: [[dk-log]]
+  uses:
+    host: dk-host
+
+# ---- 2. Containers that die or turn unhealthy (a Switch on payload.action, then a notification…)
+- id: dk-events
+  type: docker-events
+  x: 0
+  y: 60
+  config:
+    name: container events
+  wires: [[dk-trouble]]
+  uses:
+    host: dk-host
+- id: dk-trouble
+  type: function
+  x: 240
+  y: 60
+  config:
+    name: died or unhealthy?
+    code: |
+      def on_message(msg, send):
+          e = msg["payload"]
+          if (e["action"] == "die" and e.get("exitCode") not in (0, None)) or e.get("health") == "unhealthy":
+              msg["payload"] = f"{e['container']}: {e['action']} {e.get('exitCode', e.get('health'))}"
+              return msg
+  wires: [[dk-log]]
+
+# ---- 3. CPU and memory every 30 s, one message per running container (topic = its name)
+- id: dk-stats-tick
+  type: inject
+  x: 0
+  y: 160
+  config:
+    name: every 30 s
+    repeat: interval
+    interval: 30
+    once: true
+  wires: [[dk-stats]]
+- id: dk-stats
+  type: docker-stats
+  x: 240
+  y: 160
+  config:
+    name: measure
+  wires: [[dk-log]]
+  uses:
+    host: dk-host
+
+# ---- 4. Maintenance: pull an image, then tell whether it changed
+- id: dk-pull-in
+  type: inject
+  x: 0
+  y: 260
+  config:
+    name: pull nginx
+    payload: '"go"'
+  wires: [[dk-pull]]
+- id: dk-pull
+  type: docker-pull
+  x: 240
+  y: 260
+  config:
+    name: nginx:latest
+    image: nginx
+  wires: [[dk-log]]
+  uses:
+    host: dk-host
+
+# ---- 5. A one-shot job in a throwaway container
+- id: dk-run-in
+  type: inject
+  x: 0
+  y: 360
+  config:
+    name: run a job
+    payload: '"go"'
+  wires: [[dk-run]]
+- id: dk-run
+  type: docker-run
+  x: 240
+  y: 360
+  config:
+    name: date in alpine
+    image: alpine
+    command: date -u
+  wires: [[dk-log], [dk-log], [dk-log]]
+  uses:
+    host: dk-host
+
+- id: dk-log
+  type: debug
+  x: 520
+  y: 160
+  config:
+    name: Docker
+  wires: []

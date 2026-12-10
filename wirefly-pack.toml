@@ -1,0 +1,23 @@
+# What Wirefly reads to install this pack: see "Make a pack" in Wirefly's documentation.
+[pack]
+name = "docker"
+title = "Docker"
+version = "0.1.0"
+description = "Follow, drive, measure and maintain the containers of a Docker host, local or over SSH"
+license = "MIT"
+authors = ["X99"]
+homepage = "https://github.com/wirefly-dev/wirefly-docker"
+wirefly = ">=0.11.0.dev0"
+
+[python]
+package = "wirefly_docker"
+requires = ["aiodocker[ssh]>=0.27,<0.28"]
+
+[nodes]
+files = ["docker_host.py", "docker_nodes.py", "docker_dashboard.py"]
+
+[examples]
+flows = ["examples/docker.yaml"]
+
+[tests]
+flows = "examples/tests"

@@ -1,0 +1,90 @@
+id: watch
+label: Watch
+nodes:
+- id: watch-about
+  type: comment
+  x: 0
+  y: -90
+  config:
+    name: Watch
+    text: Events and logs of the box, followed from before it starts until its death.
+  wires: []
+- id: watch-report
+  type: link-out
+  x: 1380
+  y: -90
+  config:
+    name: to the summary
+    channel: docker-tests-results
+  wires: []
+- id: watch-host
+  type: server-ref
+  x: 0
+  y: -200
+  config:
+    server: host-connects-node
+  wires: []
+- id: watch-events-start-then-die-check
+  type: function
+  x: 920
+  y: 0
+  config:
+    name: 'check: Events: start, then die'
+    code:
+      $file: watch/watch-events-start-then-die-check.py
+  wires:
+  - - watch-events-start-then-die-light
+    - watch-report
+- id: watch-events-start-then-die-light
+  type: ui-light
+  x: 1150
+  y: 0
+  config:
+    name: 'Events: start, then die'
+    group: Tests
+    label: 'Watch · Events: start, then die'
+    property: ok
+  wires: []
+- id: watch-events-start-then-die-node
+  type: docker-events
+  x: 460
+  y: 0
+  config:
+    name: 'Events: start, then die'
+    label: wirefly.node=box-run-the-box-until-it-is-killed-node
+  wires:
+  - - watch-events-start-then-die-check
+  uses:
+    host: watch-host
+- id: watch-logs-one-message-per-line-check
+  type: function
+  x: 920
+  y: 140
+  config:
+    name: 'check: Logs: one message per line'
+    code:
+      $file: watch/watch-logs-one-message-per-line-check.py
+  wires:
+  - - watch-logs-one-message-per-line-light
+    - watch-report
+- id: watch-logs-one-message-per-line-light
+  type: ui-light
+  x: 1150
+  y: 140
+  config:
+    name: 'Logs: one message per line'
+    group: Tests
+    label: 'Watch · Logs: one message per line'
+    property: ok
+  wires: []
+- id: watch-logs-one-message-per-line-node
+  type: docker-logs
+  x: 460
+  y: 140
+  config:
+    name: 'Logs: one message per line'
+    container: wirefly-tests-box
+  wires:
+  - - watch-logs-one-message-per-line-check
+  uses:
+    host: watch-host

@@ -1,0 +1,164 @@
+id: box
+label: Box
+nodes:
+- id: box-about
+  type: comment
+  x: 0
+  y: -90
+  config:
+    name: Box
+    text: Runs `wirefly-tests-box` (busybox, a tick a second) for the other checks, and kills it at 12 s.
+  wires: []
+- id: box-report
+  type: link-out
+  x: 1380
+  y: -90
+  config:
+    name: to the summary
+    channel: docker-tests-results
+  wires: []
+- id: box-host
+  type: server-ref
+  x: 0
+  y: -200
+  config:
+    server: host-connects-node
+  wires: []
+- id: box-run-the-box-until-it-is-killed-check
+  type: function
+  x: 920
+  y: 0
+  config:
+    name: 'check: Run: the box until it is killed'
+    code:
+      $file: box/box-run-the-box-until-it-is-killed-check.py
+  wires:
+  - - box-run-the-box-until-it-is-killed-light
+    - box-report
+- id: box-run-the-box-until-it-is-killed-light
+  type: ui-light
+  x: 1150
+  y: 0
+  config:
+    name: 'Run: the box until it is killed'
+    group: Tests
+    label: 'Box · Run: the box until it is killed'
+    property: ok
+  wires: []
+- id: box-run-the-box-until-it-is-killed-out0
+  type: function
+  x: 690
+  y: 0
+  config:
+    name: output 1
+    code:
+      $file: box/box-run-the-box-until-it-is-killed-out0.py
+  wires:
+  - - box-run-the-box-until-it-is-killed-check
+- id: box-run-the-box-until-it-is-killed-out1
+  type: function
+  x: 690
+  y: 50
+  config:
+    name: output 2
+    code:
+      $file: box/box-run-the-box-until-it-is-killed-out1.py
+  wires:
+  - - box-run-the-box-until-it-is-killed-check
+- id: box-run-the-box-until-it-is-killed-out2
+  type: function
+  x: 690
+  y: 100
+  config:
+    name: output 3
+    code:
+      $file: box/box-run-the-box-until-it-is-killed-out2.py
+  wires:
+  - - box-run-the-box-until-it-is-killed-check
+- id: box-run-the-box-until-it-is-killed-node
+  type: docker-run
+  x: 460
+  y: 0
+  config:
+    name: the box
+    image: busybox
+    container_name: wirefly-tests-box
+    timeout: 60
+    command: sh -c 'echo ready; i=0; while true; do echo tick $i; i=$((i+1)); sleep 1; done'
+  wires:
+  - - box-run-the-box-until-it-is-killed-out0
+  - - box-run-the-box-until-it-is-killed-out1
+  - - box-run-the-box-until-it-is-killed-out2
+  uses:
+    host: box-host
+- id: box-run-the-box-until-it-is-killed-wait
+  type: delay
+  x: 230
+  y: 0
+  config:
+    name: 0.5 s
+    seconds: 0.5
+  wires:
+  - - box-run-the-box-until-it-is-killed-node
+- id: box-run-the-box-until-it-is-killed-in
+  type: inject
+  x: 0
+  y: 0
+  config:
+    name: 'Run: the box until it is killed'
+    once: true
+    payload: '"go"'
+  wires:
+  - - box-run-the-box-until-it-is-killed-wait
+- id: box-container-kill-check
+  type: function
+  x: 920
+  y: 160
+  config:
+    name: 'check: Container: kill'
+    code:
+      $file: box/box-container-kill-check.py
+  wires:
+  - - box-container-kill-light
+    - box-report
+- id: box-container-kill-light
+  type: ui-light
+  x: 1150
+  y: 160
+  config:
+    name: 'Container: kill'
+    group: Tests
+    label: 'Box · Container: kill'
+    property: ok
+  wires: []
+- id: box-container-kill-node
+  type: docker-container
+  x: 460
+  y: 160
+  config:
+    name: kill the box
+    container: wirefly-tests-box
+    action: kill
+  wires:
+  - - box-container-kill-check
+  uses:
+    host: box-host
+- id: box-container-kill-wait
+  type: delay
+  x: 230
+  y: 160
+  config:
+    name: 12 s
+    seconds: 12
+  wires:
+  - - box-container-kill-node
+- id: box-container-kill-in
+  type: inject
+  x: 0
+  y: 160
+  config:
+    name: 'Container: kill'
+    once: true
+    payload: '"go"'
+  wires:
+  - - box-container-kill-wait

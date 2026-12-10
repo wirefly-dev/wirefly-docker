@@ -1,0 +1,189 @@
+id: jobs
+label: Jobs
+nodes:
+- id: jobs-about
+  type: comment
+  x: 0
+  y: -90
+  config:
+    name: Jobs
+    text: One-shot containers (Docker run) and a pull.
+  wires: []
+- id: jobs-report
+  type: link-out
+  x: 1380
+  y: -90
+  config:
+    name: to the summary
+    channel: docker-tests-results
+  wires: []
+- id: jobs-host
+  type: server-ref
+  x: 0
+  y: -200
+  config:
+    server: host-connects-node
+  wires: []
+- id: jobs-run-output-and-exit-code-check
+  type: function
+  x: 920
+  y: 0
+  config:
+    name: 'check: Run: output and exit code'
+    code:
+      $file: jobs/jobs-run-output-and-exit-code-check.py
+  wires:
+  - - jobs-run-output-and-exit-code-light
+    - jobs-report
+- id: jobs-run-output-and-exit-code-light
+  type: ui-light
+  x: 1150
+  y: 0
+  config:
+    name: 'Run: output and exit code'
+    group: Tests
+    label: 'Jobs · Run: output and exit code'
+    property: ok
+  wires: []
+- id: jobs-run-output-and-exit-code-out0
+  type: function
+  x: 690
+  y: 0
+  config:
+    name: output 1
+    code:
+      $file: jobs/jobs-run-output-and-exit-code-out0.py
+  wires:
+  - - jobs-run-output-and-exit-code-check
+- id: jobs-run-output-and-exit-code-out1
+  type: function
+  x: 690
+  y: 50
+  config:
+    name: output 2
+    code:
+      $file: jobs/jobs-run-output-and-exit-code-out1.py
+  wires:
+  - - jobs-run-output-and-exit-code-check
+- id: jobs-run-output-and-exit-code-out2
+  type: function
+  x: 690
+  y: 100
+  config:
+    name: output 3
+    code:
+      $file: jobs/jobs-run-output-and-exit-code-out2.py
+  wires:
+  - - jobs-run-output-and-exit-code-check
+- id: jobs-run-output-and-exit-code-node
+  type: docker-run
+  x: 460
+  y: 0
+  config:
+    name: 'Run: output and exit code'
+    image: busybox
+    command: sh -c 'echo hi; echo oops >&2; exit 3'
+  wires:
+  - - jobs-run-output-and-exit-code-out0
+  - - jobs-run-output-and-exit-code-out1
+  - - jobs-run-output-and-exit-code-out2
+  uses:
+    host: jobs-host
+- id: jobs-run-output-and-exit-code-in
+  type: inject
+  x: 0
+  y: 0
+  config:
+    name: 'Run: output and exit code'
+    once: true
+    payload: '"go"'
+  wires:
+  - - jobs-run-output-and-exit-code-node
+- id: jobs-run-timeout-check
+  type: function
+  x: 920
+  y: 160
+  config:
+    name: 'check: Run: timeout'
+    code:
+      $file: jobs/jobs-run-timeout-check.py
+  wires:
+  - - jobs-run-timeout-light
+    - jobs-report
+- id: jobs-run-timeout-light
+  type: ui-light
+  x: 1150
+  y: 160
+  config:
+    name: 'Run: timeout'
+    group: Tests
+    label: 'Jobs · Run: timeout'
+    property: ok
+  wires: []
+- id: jobs-run-timeout-node
+  type: docker-run
+  x: 460
+  y: 160
+  config:
+    name: 'Run: timeout'
+    image: busybox
+    command: sleep 30
+    timeout: 1
+  wires:
+  - []
+  - []
+  - - jobs-run-timeout-check
+  uses:
+    host: jobs-host
+- id: jobs-run-timeout-in
+  type: inject
+  x: 0
+  y: 160
+  config:
+    name: 'Run: timeout'
+    once: true
+    payload: '"go"'
+  wires:
+  - - jobs-run-timeout-node
+- id: jobs-pull-busybox-check
+  type: function
+  x: 920
+  y: 300
+  config:
+    name: 'check: Pull: busybox'
+    code:
+      $file: jobs/jobs-pull-busybox-check.py
+  wires:
+  - - jobs-pull-busybox-light
+    - jobs-report
+- id: jobs-pull-busybox-light
+  type: ui-light
+  x: 1150
+  y: 300
+  config:
+    name: 'Pull: busybox'
+    group: Tests
+    label: 'Jobs · Pull: busybox'
+    property: ok
+  wires: []
+- id: jobs-pull-busybox-node
+  type: docker-pull
+  x: 460
+  y: 300
+  config:
+    name: 'Pull: busybox'
+    image: busybox
+  wires:
+  - - jobs-pull-busybox-check
+  uses:
+    host: jobs-host
+- id: jobs-pull-busybox-in
+  type: inject
+  x: 0
+  y: 300
+  config:
+    name: 'Pull: busybox'
+    once: true
+    payload: '"go"'
+  wires:
+  - - jobs-pull-busybox-node

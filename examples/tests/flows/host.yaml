@@ -1,0 +1,57 @@
+id: host
+label: Host
+nodes:
+- id: host-about
+  type: comment
+  x: 0
+  y: -90
+  config:
+    name: Host
+    text: The Docker host node, on this machine's Docker. The other tabs use it through a shortcut.
+  wires: []
+- id: host-report
+  type: link-out
+  x: 1380
+  y: -90
+  config:
+    name: to the summary
+    channel: docker-tests-results
+  wires: []
+- id: host-connects-check
+  type: function
+  x: 920
+  y: 0
+  config:
+    name: 'check: Connects'
+    code:
+      $file: host/host-connects-check.py
+  wires:
+  - - host-connects-light
+    - host-report
+- id: host-connects-light
+  type: ui-light
+  x: 1150
+  y: 0
+  config:
+    name: Connects
+    group: Tests
+    label: Host · Connects
+    property: ok
+  wires: []
+- id: host-connects-node
+  type: docker-host
+  x: 460
+  y: 0
+  config:
+    name: This machine
+  wires: []
+- id: host-connects-status
+  type: status
+  x: 690
+  y: 60
+  config:
+    scope: selected nodes
+    nodes:
+    - host-connects-node
+  wires:
+  - - host-connects-check

@@ -1,0 +1,34 @@
+# Development only: Wirefly installs this pack from git (wirefly-pack.toml says what it is).
+[project]
+name = "wirefly-docker"
+version = "0.1.0"
+description = "Docker nodes for Wirefly"
+requires-python = ">=3.13"
+dependencies = []
+
+[dependency-groups]
+dev = [
+    "wirefly",
+    "aiodocker[ssh]>=0.27,<0.28",
+    "pytest>=9",
+    "pytest-asyncio>=1.5",
+]
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+wirefly = { path = "../wirefly/backend", editable = true }
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+pythonpath = ["."]
+markers = [
+    "network: needs PyPI (skipped with WIREFLY_OFFLINE=1)",
+    "docker: runs containers on the local Docker (skipped with WIREFLY_NO_DOCKER=1, or without Docker)",
+]
+
+[tool.ruff]
+line-length = 120
