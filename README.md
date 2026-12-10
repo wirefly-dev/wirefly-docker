@@ -93,10 +93,14 @@ cp -r examples/tests/{flows,dashboard.yaml,wirefly.yaml} <project>/
 
 ```bash
 uv sync                 # Wirefly (../wirefly/backend, editable), aiodocker, pytest
+uv run wirefly pack check   # the checks Manage palette runs before installing: https://wirefly.dev/nodes/pack-checks/
 uv run pytest           # WIREFLY_NO_DOCKER=1 skips what needs a local Docker,
                         # WIREFLY_OFFLINE=1 the install-as-a-pack test (it needs PyPI)
 uv run python scripts/build_test_flows.py   # writes examples/tests again after a change of its checks
 ```
+
+CI (`.github/workflows/ci.yml`) runs `wirefly pack check --head` and the tests against the newest Wirefly
+release on every push and every Monday; Actions › CI › Run workflow tests another Wirefly tag or branch.
 
 The tests run throwaway busybox containers (named `wftest-…`, labelled `wirefly.test`) and remove them.
 
