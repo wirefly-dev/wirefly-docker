@@ -327,7 +327,7 @@ class DockerLogs(DockerNode):
       `stream` `stdout` or `stderr`.
 
     ### Configuration
-    - **Container** — the container's name (or id).
+    - **Container** — the container's name (or id). Required; the default `my-app` is a placeholder to replace.
     - **Streams** — `both` (default), `stdout` or `stderr`.
     - **Last lines** — when the flow starts, send also the last lines the container had printed before
       (counted on both streams, then the streams chosen are kept). Default `0`: only new lines.
@@ -349,7 +349,7 @@ class DockerLogs(DockerNode):
     MAX_LINE = 64 * 1024
 
     class Config(DockerNode.Config):
-        container: str = Field(default="", title="Container", check="required", max_length=200, hint="name or id")
+        container: str = Field(default="my-app", title="Container", check="required", max_length=200, hint="name or id")
         streams: Literal["both", "stdout", "stderr"] = Field(default="both", title="Streams")
         tail: int = Field(default=0, ge=0, le=10000, title="Last lines")
 
@@ -438,7 +438,7 @@ class DockerExec(DockerNode):
     ### Configuration
     - **Container** — the container's name or id.
     - **Command** — the program and its arguments, e.g. `pg_dump -U app app`. Quotes group words as in
-      a shell. Required.
+      a shell. Required. Default `uname -a`.
     - **Append payload** — add `payload` as the last argument (text as is, anything else as JSON). Off by
       default.
     - **Use shell** — run the command with `sh -c` in the container, for pipes, `&&`, `$VAR`… (the image
@@ -462,7 +462,7 @@ class DockerExec(DockerNode):
 
     class Config(DockerNode.Config):
         container: str = Field(default="", title="Container", max_length=200, hint="name or id; msg.container replaces it")
-        command: str = Field(default="", title="Command", check="required", max_length=10000, json_schema_extra={"format": "shell"})
+        command: str = Field(default="uname -a", title="Command", check="required", max_length=10000, json_schema_extra={"format": "shell"})
         append_payload: bool = Field(default=False, title="Append payload")
         shell: bool = Field(default=False, title="Use shell")
         user: str = Field(default="", title="User", max_length=100)
@@ -573,7 +573,8 @@ class DockerRun(DockerNode):
     3. **Exit code** — `payload` the container's exit code; `timedOut` is `true` when **Timeout** stopped it.
 
     ### Configuration
-    - **Image** — e.g. `alpine`, `python:3.13-slim`. Pulled when the host does not have it yet. Required.
+    - **Image** — e.g. `alpine`, `python:3.13-slim`. Pulled when the host does not have it yet. Required. Default
+      `hello-world`, which prints a message and exits.
     - **Command** — the command and its arguments; empty (default): the image's own command.
     - **Append payload** — add `payload` as the last argument (text as is, anything else as JSON). Off by
       default.
@@ -599,7 +600,7 @@ class DockerRun(DockerNode):
     output_labels = ["stdout", "stderr", "exit code"]  # noqa: RUF012
 
     class Config(DockerNode.Config):
-        image: str = Field(default="", title="Image", check="required", max_length=500)
+        image: str = Field(default="hello-world", title="Image", check="required", max_length=500)
         command: str = Field(default="", title="Command", max_length=10000, json_schema_extra={"format": "shell"})
         append_payload: bool = Field(default=False, title="Append payload")
         shell: bool = Field(default=False, title="Use shell")
