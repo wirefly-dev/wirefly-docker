@@ -25,7 +25,7 @@ def docker_available() -> bool:
             async with aiodocker.Docker() as d:
                 await asyncio.wait_for(d.version(), 5)
                 return True
-        except Exception:
+        except Exception:  # noqa: BLE001 — whatever fails, there is no usable Docker here
             return False
 
     return asyncio.run(probe())
@@ -67,8 +67,14 @@ async def boxes(docker, run_id):
     """boxes(name, cmd=..., start=True, labels=...) -> a busybox container, removed after the test."""
     made: list[aiodocker.containers.DockerContainer] = []
 
-    async def make(suffix: str, cmd: list[str] | None = None, start: bool = True, labels: dict[str, str] | None = None,
-                   health: list[str] | None = None, tty: bool = False) -> str:
+    async def make(
+        suffix: str,
+        cmd: list[str] | None = None,
+        start: bool = True,
+        labels: dict[str, str] | None = None,
+        health: list[str] | None = None,
+        tty: bool = False,
+    ) -> str:
         name = f"wftest-{run_id}-{suffix}"
         config: dict[str, Any] = {
             "Image": IMAGE,

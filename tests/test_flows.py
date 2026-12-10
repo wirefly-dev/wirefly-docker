@@ -16,19 +16,17 @@ from pathlib import Path
 import aiodocker
 import pytest
 import uvicorn
-
-import docker_dashboard
-import docker_host
-import docker_nodes
+from conftest import needs_docker
 from wirefly.registry import default_registry
 from wirefly.server import create_app
 from wirefly.studio.worker import node_classes
 
-from conftest import needs_docker
+import docker_dashboard
+import docker_host
+import docker_nodes
 
 PROJECT = Path(__file__).resolve().parent.parent / "examples" / "tests"
 TIMEOUT = 60.0
-
 
 
 async def remove_box() -> None:
@@ -85,7 +83,9 @@ def test_the_flows_are_up_to_date(tmp_path, monkeypatch) -> None:
     import importlib.util
     import sys
 
-    spec = importlib.util.spec_from_file_location("build_test_flows", PROJECT.parent.parent / "scripts" / "build_test_flows.py")
+    spec = importlib.util.spec_from_file_location(
+        "build_test_flows", PROJECT.parent.parent / "scripts" / "build_test_flows.py"
+    )
     build = importlib.util.module_from_spec(spec)
     monkeypatch.setitem(sys.modules, "build_test_flows", build)
     spec.loader.exec_module(build)

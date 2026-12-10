@@ -7,11 +7,10 @@ import json
 
 import aiodocker
 import pytest
+from conftest import needs_docker, until
 
 from wirefly_docker import connection as connmod
 from wirefly_docker.connection import DockerConnection, NotConnected
-
-from conftest import needs_docker, until
 
 
 class FakeEvents:
@@ -74,8 +73,12 @@ class FakeDocker:
 
 
 def container_event(name: str, action: str = "start"):
-    return {"Type": "container", "Action": action, "Actor": {"ID": f"{name}-id", "Attributes": {"name": name}},
-            "timeNano": 1}
+    return {
+        "Type": "container",
+        "Action": action,
+        "Actor": {"ID": f"{name}-id", "Attributes": {"name": name}},
+        "timeNano": 1,
+    }
 
 
 @pytest.fixture

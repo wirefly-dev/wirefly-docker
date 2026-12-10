@@ -8,7 +8,20 @@ from typing import Any
 
 # container actions sent by "Docker events" in its default mode: the container's state changed
 STATE_ACTIONS = frozenset(
-    {"create", "start", "restart", "stop", "die", "kill", "pause", "unpause", "oom", "health_status", "destroy", "rename"}
+    {
+        "create",
+        "start",
+        "restart",
+        "stop",
+        "die",
+        "kill",
+        "pause",
+        "unpause",
+        "oom",
+        "health_status",
+        "destroy",
+        "rename",
+    }
 )
 # attributes of a container event that are not its labels
 _NOT_LABELS = frozenset({"name", "image", "exitCode", "signal", "execID", "execDuration", "oldName"})
@@ -98,7 +111,9 @@ def summary_of_listed(c: dict[str, Any]) -> dict[str, Any]:
         "state": str(c.get("State") or ""),
         "status": str(c.get("Status") or ""),
         "health": (health.get("Status") or None) if health else _health_from_status(str(c.get("Status") or "")),
-        "created": datetime.fromtimestamp(created, UTC).isoformat().replace("+00:00", "Z") if isinstance(created, int | float) else None,
+        "created": datetime.fromtimestamp(created, UTC).isoformat().replace("+00:00", "Z")
+        if isinstance(created, int | float)
+        else None,
         "ports": _ports(c.get("Ports")),
         "labels": dict(c.get("Labels") or {}),
     }
@@ -140,7 +155,11 @@ def summary_of_inspected(c: dict[str, Any]) -> dict[str, Any]:
         "ports": sorted(set(ports)),
         "networks": {name: (n or {}).get("IPAddress") or None for name, n in networks.items()},
         "mounts": [
-            {"source": m.get("Source") or m.get("Name"), "target": m.get("Destination"), "readOnly": not m.get("RW", True)}
+            {
+                "source": m.get("Source") or m.get("Name"),
+                "target": m.get("Destination"),
+                "readOnly": not m.get("RW", True),
+            }
             for m in c.get("Mounts") or []
             if isinstance(m, dict)
         ],
@@ -159,7 +178,9 @@ def stats_of(raw: dict[str, Any]) -> dict[str, Any]:
     """One `GET /containers/{id}/stats?stream=false` sample: CPU %, memory, network, disk, processes."""
     cpu = raw.get("cpu_stats") or {}
     pre = raw.get("precpu_stats") or {}
-    cpu_delta = ((cpu.get("cpu_usage") or {}).get("total_usage") or 0) - ((pre.get("cpu_usage") or {}).get("total_usage") or 0)
+    cpu_delta = ((cpu.get("cpu_usage") or {}).get("total_usage") or 0) - (
+        (pre.get("cpu_usage") or {}).get("total_usage") or 0
+    )
     system_delta = (cpu.get("system_cpu_usage") or 0) - (pre.get("system_cpu_usage") or 0)
     cpus = cpu.get("online_cpus") or len((cpu.get("cpu_usage") or {}).get("percpu_usage") or []) or 1
     cpu_percent = cpu_delta / system_delta * cpus * 100 if cpu_delta > 0 and system_delta > 0 else 0.0

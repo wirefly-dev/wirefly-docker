@@ -82,7 +82,7 @@ class DockerConnection:
                 await self._session()
             except asyncio.CancelledError:
                 raise
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001 — any failure is a lost connection: shown, then retried
                 reason = describe_error(exc)
                 if self.connected:
                     log.warning("Docker %s: connection lost: %s", self.url or "local", reason)

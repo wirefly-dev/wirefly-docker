@@ -54,83 +54,166 @@ TABS = {
 }
 
 CHECKS = [
-    Check("host", "Connects", "texts = [m['status']['text'] for m in msgs]\n"
-          "return any(t.startswith('connected · Docker ') for t in texts), texts",
-          {"type": "docker-host", "config": {"name": "This machine"}}, status=True, settle=3),
+    Check(
+        "host",
+        "Connects",
+        "texts = [m['status']['text'] for m in msgs]\n"
+        "return any(t.startswith('connected · Docker ') for t in texts), texts",
+        {"type": "docker-host", "config": {"name": "This machine"}},
+        status=True,
+        settle=3,
+    ),
     # ---- the box
-    Check("box", "Run: the box until it is killed",
-          "out = {m.get('_out'): m['payload'] for m in msgs}\n"
-          "return out.get(0, '').startswith('ready\\ntick 0') and out.get(2) == 137, out",
-          {"type": "docker-run", "config": {
-              "name": "the box", "image": "busybox", "container_name": BOX, "timeout": 60,
-              "command": "sh -c 'echo ready; i=0; while true; do echo tick $i; i=$((i+1)); sleep 1; done'"}},
-          payload="go", delay=0.5, outputs=[0, 1, 2], settle=1),
-    Check("box", "Container: kill",
-          "p = msgs[0]['payload']\nreturn p['state'] == 'exited' and p['exitCode'] == 137 and msgs[0]['action'] == 'kill', "
-          "{k: p.get(k) for k in ('state', 'exitCode')}",
-          {"type": "docker-container", "config": {"name": "kill the box", "container": BOX, "action": "kill"}},
-          payload="go", delay=BOX_KILL),
+    Check(
+        "box",
+        "Run: the box until it is killed",
+        "out = {m.get('_out'): m['payload'] for m in msgs}\n"
+        "return out.get(0, '').startswith('ready\\ntick 0') and out.get(2) == 137, out",
+        {
+            "type": "docker-run",
+            "config": {
+                "name": "the box",
+                "image": "busybox",
+                "container_name": BOX,
+                "timeout": 60,
+                "command": "sh -c 'echo ready; i=0; while true; do echo tick $i; i=$((i+1)); sleep 1; done'",
+            },
+        },
+        payload="go",
+        delay=0.5,
+        outputs=[0, 1, 2],
+        settle=1,
+    ),
+    Check(
+        "box",
+        "Container: kill",
+        "p = msgs[0]['payload']\nreturn p['state'] == 'exited' and p['exitCode'] == 137 and msgs[0]['action'] == 'kill', "
+        "{k: p.get(k) for k in ('state', 'exitCode')}",
+        {"type": "docker-container", "config": {"name": "kill the box", "container": BOX, "action": "kill"}},
+        payload="go",
+        delay=BOX_KILL,
+    ),
     # ---- events and logs
-    Check("watch", "Events: start, then die",
-          "acts = [(m['payload']['action'], m['payload'].get('exitCode')) for m in msgs]\n"
-          "names = {m['topic'] for m in msgs}\n"
-          "return ('start', None) in acts and ('die', 137) in acts and names == {'" + BOX + "'}, acts",
-          {"type": "docker-events", "config": {"label": "wirefly.node=box-run-the-box-until-it-is-killed-node"}},
-          settle=BOX_KILL + 2),
-    Check("watch", "Logs: one message per line",
-          "lines = [(m['stream'], m['payload']) for m in msgs]\n"
-          "return lines[:3] == [('stdout', 'ready'), ('stdout', 'tick 0'), ('stdout', 'tick 1')] "
-          "and all(m['topic'] == '" + BOX + "' for m in msgs), lines[:4]",
-          {"type": "docker-logs", "config": {"container": BOX}}, settle=3),
+    Check(
+        "watch",
+        "Events: start, then die",
+        "acts = [(m['payload']['action'], m['payload'].get('exitCode')) for m in msgs]\n"
+        "names = {m['topic'] for m in msgs}\n"
+        "return ('start', None) in acts and ('die', 137) in acts and names == {'" + BOX + "'}, acts",
+        {"type": "docker-events", "config": {"label": "wirefly.node=box-run-the-box-until-it-is-killed-node"}},
+        settle=BOX_KILL + 2,
+    ),
+    Check(
+        "watch",
+        "Logs: one message per line",
+        "lines = [(m['stream'], m['payload']) for m in msgs]\n"
+        "return lines[:3] == [('stdout', 'ready'), ('stdout', 'tick 0'), ('stdout', 'tick 1')] "
+        "and all(m['topic'] == '" + BOX + "' for m in msgs), lines[:4]",
+        {"type": "docker-logs", "config": {"container": BOX}},
+        settle=3,
+    ),
     # ---- read
-    Check("read", "Containers: list",
-          "p = msgs[0]['payload']\nreturn [(c['name'], c['state'], c['image']) for c in p] == "
-          "[('" + BOX + "', 'running', 'busybox:latest')], p",
-          {"type": "docker-containers", "config": {"container": "wirefly-tests-*"}}, payload="go", delay=LOOK),
-    Check("read", "Containers: inspect",
-          "p = msgs[0]['payload']\nreturn p['running'] and p['name'] == '" + BOX + "' and p['startedAt'] "
-          "and p['labels'].get('wirefly.node', '').startswith('box-run'), p",
-          {"type": "docker-containers", "config": {"mode": "inspect", "container": BOX}}, payload="go", delay=LOOK),
-    Check("read", "Stats: measures the box",
-          "p = msgs[0]['payload']\nreturn len(msgs) == 1 and msgs[0]['topic'] == '" + BOX + "' and p['memory'] > 0 "
-          "and p['pids'] >= 1 and p['cpu'] >= 0, p",
-          {"type": "docker-stats", "config": {"container": BOX}}, payload="go", delay=LOOK, settle=2),
+    Check(
+        "read",
+        "Containers: list",
+        "p = msgs[0]['payload']\nreturn [(c['name'], c['state'], c['image']) for c in p] == "
+        "[('" + BOX + "', 'running', 'busybox:latest')], p",
+        {"type": "docker-containers", "config": {"container": "wirefly-tests-*"}},
+        payload="go",
+        delay=LOOK,
+    ),
+    Check(
+        "read",
+        "Containers: inspect",
+        "p = msgs[0]['payload']\nreturn p['running'] and p['name'] == '" + BOX + "' and p['startedAt'] "
+        "and p['labels'].get('wirefly.node', '').startswith('box-run'), p",
+        {"type": "docker-containers", "config": {"mode": "inspect", "container": BOX}},
+        payload="go",
+        delay=LOOK,
+    ),
+    Check(
+        "read",
+        "Stats: measures the box",
+        "p = msgs[0]['payload']\nreturn len(msgs) == 1 and msgs[0]['topic'] == '" + BOX + "' and p['memory'] > 0 "
+        "and p['pids'] >= 1 and p['cpu'] >= 0, p",
+        {"type": "docker-stats", "config": {"container": BOX}},
+        payload="go",
+        delay=LOOK,
+        settle=2,
+    ),
     # ---- act
-    Check("act", "Exec: a shell command",
-          "out = {m.get('_out'): m['payload'] for m in msgs}\nreturn out == {0: '42\\n', 2: 0}, out",
-          {"type": "docker-exec", "config": {"container": BOX, "command": "echo $((6*7))", "shell": True}},
-          payload="go", delay=LOOK, outputs=[0, 1, 2]),
-    Check("act", "Exec: a missing program",
-          "out = {m.get('_out'): m['payload'] for m in msgs}\nreturn out.get(2) in (126, 127), out",
-          {"type": "docker-exec", "config": {"container": BOX, "command": "no-such-program"}},
-          payload="go", delay=LOOK, outputs=[0, 1, 2]),
-    Check("act", "Container: pause",
-          "p = msgs[0]['payload']\nreturn p['state'] == 'paused', p['state']",
-          {"type": "docker-container", "config": {"container": BOX, "action": "pause"}}, payload="go", delay=LOOK + 2),
-    Check("act", "Container: unpause",
-          "p = msgs[0]['payload']\nreturn p['state'] == 'running', p['state']",
-          {"type": "docker-container", "config": {"container": BOX, "action": "unpause"}}, payload="go", delay=LOOK + 3),
-    Check("act", "Container: one that does not exist",
-          "shown = [m.get('error', {}).get('message', 'no error') for m in msgs]\n"
-          "return len(msgs) == 1 and 'no container named' in shown[0], shown",
-          {"type": "docker-container", "config": {"container": "wirefly-tests-nobody", "action": "restart"}},
-          payload="go", outputs=[], catch=True),
+    Check(
+        "act",
+        "Exec: a shell command",
+        "out = {m.get('_out'): m['payload'] for m in msgs}\nreturn out == {0: '42\\n', 2: 0}, out",
+        {"type": "docker-exec", "config": {"container": BOX, "command": "echo $((6*7))", "shell": True}},
+        payload="go",
+        delay=LOOK,
+        outputs=[0, 1, 2],
+    ),
+    Check(
+        "act",
+        "Exec: a missing program",
+        "out = {m.get('_out'): m['payload'] for m in msgs}\nreturn out.get(2) in (126, 127), out",
+        {"type": "docker-exec", "config": {"container": BOX, "command": "no-such-program"}},
+        payload="go",
+        delay=LOOK,
+        outputs=[0, 1, 2],
+    ),
+    Check(
+        "act",
+        "Container: pause",
+        "p = msgs[0]['payload']\nreturn p['state'] == 'paused', p['state']",
+        {"type": "docker-container", "config": {"container": BOX, "action": "pause"}},
+        payload="go",
+        delay=LOOK + 2,
+    ),
+    Check(
+        "act",
+        "Container: unpause",
+        "p = msgs[0]['payload']\nreturn p['state'] == 'running', p['state']",
+        {"type": "docker-container", "config": {"container": BOX, "action": "unpause"}},
+        payload="go",
+        delay=LOOK + 3,
+    ),
+    Check(
+        "act",
+        "Container: one that does not exist",
+        "shown = [m.get('error', {}).get('message', 'no error') for m in msgs]\n"
+        "return len(msgs) == 1 and 'no container named' in shown[0], shown",
+        {"type": "docker-container", "config": {"container": "wirefly-tests-nobody", "action": "restart"}},
+        payload="go",
+        outputs=[],
+        catch=True,
+    ),
     # ---- jobs
-    Check("jobs", "Run: output and exit code",
-          "out = {m.get('_out'): m['payload'] for m in msgs}\nreturn out == {0: 'hi\\n', 1: 'oops\\n', 2: 3}, out",
-          {"type": "docker-run", "config": {
-              "image": "busybox", "command": "sh -c 'echo hi; echo oops >&2; exit 3'"}},
-          payload="go", outputs=[0, 1, 2]),
-    Check("jobs", "Run: timeout",
-          "last = msgs[-1]\nreturn last['payload'] == 137 and last['timedOut'] is True, (last['payload'], last['timedOut'])",
-          {"type": "docker-run", "config": {"image": "busybox", "command": "sleep 30", "timeout": 1}},
-          payload="go", outputs=[2], settle=0.5),
-    Check("jobs", "Pull: busybox",
-          "p = msgs[0]['payload']\nreturn p['image'] == 'busybox:latest' and len(p['id'] or '') == 12, p",
-          {"type": "docker-pull", "config": {"image": "busybox"}}, payload="go"),
+    Check(
+        "jobs",
+        "Run: output and exit code",
+        "out = {m.get('_out'): m['payload'] for m in msgs}\nreturn out == {0: 'hi\\n', 1: 'oops\\n', 2: 3}, out",
+        {"type": "docker-run", "config": {"image": "busybox", "command": "sh -c 'echo hi; echo oops >&2; exit 3'"}},
+        payload="go",
+        outputs=[0, 1, 2],
+    ),
+    Check(
+        "jobs",
+        "Run: timeout",
+        "last = msgs[-1]\nreturn last['payload'] == 137 and last['timedOut'] is True, (last['payload'], last['timedOut'])",
+        {"type": "docker-run", "config": {"image": "busybox", "command": "sleep 30", "timeout": 1}},
+        payload="go",
+        outputs=[2],
+        settle=0.5,
+    ),
+    Check(
+        "jobs",
+        "Pull: busybox",
+        "p = msgs[0]['payload']\nreturn p['image'] == 'busybox:latest' and len(p['id'] or '') == 12, p",
+        {"type": "docker-pull", "config": {"image": "busybox"}},
+        payload="go",
+    ),
 ]
 
-CHECK_CODE = '''\
+CHECK_CODE = """\
 import asyncio
 
 LABEL = {label!r}
@@ -158,7 +241,7 @@ def on_message(msg, send):
     context.set("msgs", msgs)
     if len(msgs) == 1:
         context.set("task", asyncio.ensure_future(decide(send)))
-'''
+"""
 
 TAG_CODE = '''\
 def on_message(msg, send):
@@ -201,7 +284,10 @@ def build() -> None:
     flows_dir = ROOT / "flows"
     flows_dir.mkdir(parents=True)
     host_id = "host-connects-node"
-    layouts = [{"id": "summary-light", "x": 0, "y": 0, "w": 3, "h": 1}, {"id": "summary-text", "x": 3, "y": 0, "w": 9, "h": 1}]
+    layouts = [
+        {"id": "summary-light", "x": 0, "y": 0, "w": 3, "h": 1},
+        {"id": "summary-text", "x": 3, "y": 0, "w": 9, "h": 1},
+    ]
     order = ["summary"]
 
     for tab, (title, about) in TABS.items():
@@ -217,15 +303,32 @@ def build() -> None:
             base = f"{tab}-{c.slug}"
             label = f"{title} · {c.label}"
             check_id, light_id, nut = f"{base}-check", f"{base}-light", f"{base}-node"
-            (flows_dir / tab / f"{base}-check.py").write_text(CHECK_CODE.format(
-                label=label, settle=float(c.settle), verdict=textwrap.indent(c.verdict, "    ")))
-            nodes.append(node(check_id, "function", 920, y, {"name": f"check: {c.label}", "code": {"$file": f"{tab}/{base}-check.py"}},
-                              [[light_id, f"{tab}-report"]]))
-            nodes.append(node(light_id, "ui-light", 1150, y, {"name": c.label, "group": "Tests", "label": label, "property": "ok"}))
-            layouts.append({"id": light_id, "x": 3 * (len(layouts) - 2) % 12, "y": 1 + (len(layouts) - 2) // 4, "w": 3, "h": 1})
+            (flows_dir / tab / f"{base}-check.py").write_text(
+                CHECK_CODE.format(label=label, settle=float(c.settle), verdict=textwrap.indent(c.verdict, "    "))
+            )
+            nodes.append(
+                node(
+                    check_id,
+                    "function",
+                    920,
+                    y,
+                    {"name": f"check: {c.label}", "code": {"$file": f"{tab}/{base}-check.py"}},
+                    [[light_id, f"{tab}-report"]],
+                )
+            )
+            nodes.append(
+                node(
+                    light_id, "ui-light", 1150, y, {"name": c.label, "group": "Tests", "label": label, "property": "ok"}
+                )
+            )
+            layouts.append(
+                {"id": light_id, "x": 3 * (len(layouts) - 2) % 12, "y": 1 + (len(layouts) - 2) // 4, "w": 3, "h": 1}
+            )
 
             node_wires: list[list[str]] = []
-            n_outputs = {"docker-run": 3, "docker-exec": 3}.get(c.node["type"], 0 if c.node["type"] == "docker-host" else 1)
+            n_outputs = {"docker-run": 3, "docker-exec": 3}.get(
+                c.node["type"], 0 if c.node["type"] == "docker-host" else 1
+            )
             for out in range(n_outputs):
                 if out not in c.outputs:
                     node_wires.append([])
@@ -234,8 +337,16 @@ def build() -> None:
                 else:  # several outputs: tag each one, the check tells them apart
                     tag = f"{base}-out{out}"
                     (flows_dir / tab / f"{tag}.py").write_text(TAG_CODE.format(out=out))
-                    nodes.append(node(tag, "function", 690, y + 50 * out, {"name": f"output {out + 1}", "code": {"$file": f"{tab}/{tag}.py"}},
-                                      [[check_id]]))
+                    nodes.append(
+                        node(
+                            tag,
+                            "function",
+                            690,
+                            y + 50 * out,
+                            {"name": f"output {out + 1}", "code": {"$file": f"{tab}/{tag}.py"}},
+                            [[check_id]],
+                        )
+                    )
                     node_wires.append([tag])
             under_test = node(nut, c.node["type"], 460, y, {"name": c.label, **c.node.get("config", {})}, node_wires)
             if c.node["type"] != "docker-host":
@@ -246,20 +357,56 @@ def build() -> None:
                 inject_to = nut
                 if c.delay:
                     delay_id = f"{base}-wait"
-                    nodes.append(node(delay_id, "delay", 230, y, {"name": f"{c.delay:g} s", "seconds": c.delay}, [[nut]]))
+                    nodes.append(
+                        node(delay_id, "delay", 230, y, {"name": f"{c.delay:g} s", "seconds": c.delay}, [[nut]])
+                    )
                     inject_to = delay_id
-                nodes.append(node(f"{base}-in", "inject", 0, y, {"name": c.label, "once": True, "payload": f'"{c.payload}"'},
-                                  [[inject_to]]))
+                nodes.append(
+                    node(
+                        f"{base}-in",
+                        "inject",
+                        0,
+                        y,
+                        {"name": c.label, "once": True, "payload": f'"{c.payload}"'},
+                        [[inject_to]],
+                    )
+                )
             if c.catch:
-                nodes.append(node(f"{base}-error", "catch", 690, y + 60, {"scope": "selected nodes", "nodes": [nut]}, [[check_id]]))
+                nodes.append(
+                    node(
+                        f"{base}-error", "catch", 690, y + 60, {"scope": "selected nodes", "nodes": [nut]}, [[check_id]]
+                    )
+                )
             if c.status:
-                nodes.append(node(f"{base}-status", "status", 690, y + 60, {"scope": "selected nodes", "nodes": [nut]}, [[check_id]]))
+                nodes.append(
+                    node(
+                        f"{base}-status",
+                        "status",
+                        690,
+                        y + 60,
+                        {"scope": "selected nodes", "nodes": [nut]},
+                        [[check_id]],
+                    )
+                )
             y += 160 if len(c.outputs) > 1 else 140
 
         if tab == "read":  # the widget, on the Tests page beside the lights
-            nodes.append(node("read-widget", "docker-containers-widget", 0, y,
-                              {"name": "the test containers", "group": "Tests", "label": "Test containers",
-                               "container": "wirefly-tests-*"}, [[]], uses={"host": "read-host"}))
+            nodes.append(
+                node(
+                    "read-widget",
+                    "docker-containers-widget",
+                    0,
+                    y,
+                    {
+                        "name": "the test containers",
+                        "group": "Tests",
+                        "label": "Test containers",
+                        "container": "wirefly-tests-*",
+                    },
+                    [[]],
+                    uses={"host": "read-host"},
+                )
+            )
         flow = {"id": tab, "label": title, "nodes": nodes}
         (flows_dir / f"{tab}.yaml").write_text(yaml.safe_dump(flow, sort_keys=False, allow_unicode=True, width=110))
         order.append(tab)
@@ -267,19 +414,43 @@ def build() -> None:
     total = len(CHECKS)
     (flows_dir / "summary").mkdir()
     (flows_dir / "summary" / "summary-count.py").write_text(SUMMARY_CODE.format(total=total))
-    summary = {"id": "summary", "label": "Summary", "nodes": [
-        node("summary-about", "comment", 0, -90, {"name": "Summary", "text": f"Every check reports here through the link channel `{CHANNEL}`."}),
-        node("summary-in", "link-in", 0, 0, {"name": "results", "channel": CHANNEL}, [["summary-count"]]),
-        node("summary-count", "function", 230, 0, {"name": "count the results", "code": {"$file": "summary/summary-count.py"}},
-             [["summary-light", "summary-text"]]),
-        node("summary-light", "ui-light", 460, 0, {"name": "All tests", "group": "Tests", "label": "All tests", "property": "ok"}),
-        node("summary-text", "ui-text", 460, 90, {"name": "Results", "group": "Tests", "label": "Results"}),
-    ]}
+    summary = {
+        "id": "summary",
+        "label": "Summary",
+        "nodes": [
+            node(
+                "summary-about",
+                "comment",
+                0,
+                -90,
+                {"name": "Summary", "text": f"Every check reports here through the link channel `{CHANNEL}`."},
+            ),
+            node("summary-in", "link-in", 0, 0, {"name": "results", "channel": CHANNEL}, [["summary-count"]]),
+            node(
+                "summary-count",
+                "function",
+                230,
+                0,
+                {"name": "count the results", "code": {"$file": "summary/summary-count.py"}},
+                [["summary-light", "summary-text"]],
+            ),
+            node(
+                "summary-light",
+                "ui-light",
+                460,
+                0,
+                {"name": "All tests", "group": "Tests", "label": "All tests", "property": "ok"},
+            ),
+            node("summary-text", "ui-text", 460, 90, {"name": "Results", "group": "Tests", "label": "Results"}),
+        ],
+    }
     (flows_dir / "summary.yaml").write_text(yaml.safe_dump(summary, sort_keys=False, allow_unicode=True, width=110))
 
     rows = 1 + (total + 3) // 4
     layouts.append({"id": "read-widget", "x": 0, "y": rows, "w": 12, "h": 4})
-    (ROOT / "dashboard.yaml").write_text(yaml.safe_dump({"pages": ["Tests"], "layouts": {"Tests": layouts}}, sort_keys=False))
+    (ROOT / "dashboard.yaml").write_text(
+        yaml.safe_dump({"pages": ["Tests"], "layouts": {"Tests": layouts}}, sort_keys=False)
+    )
     (ROOT / "wirefly.yaml").write_text(yaml.safe_dump({"name": "docker-tests", "flows": order}, sort_keys=False))
     print(f"{total} checks in {len(order)} tabs → {ROOT}")
 

@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 
 import pytest
+from conftest import IMAGE, LABEL, needs_docker, until
 from pydantic import ValidationError
 from wirefly.testing import NodeHarness
 
@@ -22,8 +23,6 @@ from docker_nodes import (
 )
 from wirefly_docker.base import NO_HOST, DockerFailure
 
-from conftest import IMAGE, LABEL, needs_docker, until
-
 pytestmark = needs_docker
 
 
@@ -38,8 +37,20 @@ def payloads(h, output=0):
 # ---------------------------------------------------------------------------------------------- without a host
 
 
-@pytest.mark.parametrize("cls", [DockerEvents, DockerContainerNode, DockerContainers, DockerStats, DockerLogs,
-                                 DockerExec, DockerPull, DockerRun, DockerContainersWidget])
+@pytest.mark.parametrize(
+    "cls",
+    [
+        DockerEvents,
+        DockerContainerNode,
+        DockerContainers,
+        DockerStats,
+        DockerLogs,
+        DockerExec,
+        DockerPull,
+        DockerRun,
+        DockerContainersWidget,
+    ],
+)
 async def test_without_a_host(cls) -> None:
     config = {"container": "x", "command": "ls", "image": "busybox"}
     h = NodeHarness(cls, {k: v for k, v in config.items() if k in cls.Config.model_fields})
@@ -53,24 +64,36 @@ async def test_without_a_host(cls) -> None:
 
 def test_uses_and_category() -> None:
     assert DockerHost.provides == "docker" and DockerHost.category == "servers"
-    for cls in (DockerEvents, DockerContainerNode, DockerContainers, DockerStats, DockerLogs, DockerExec, DockerPull,
-                DockerRun, DockerContainersWidget):
+    for cls in (
+        DockerEvents,
+        DockerContainerNode,
+        DockerContainers,
+        DockerStats,
+        DockerLogs,
+        DockerExec,
+        DockerPull,
+        DockerRun,
+        DockerContainersWidget,
+    ):
         assert cls.uses == {"host": "docker"} and cls.category == "docker"
 
 
-@pytest.mark.parametrize(("cls", "config"), [
-    (DockerHost, {"url": "tcp://1.2.3.4:2375"}),
-    (DockerEvents, {"label": "=x"}),
-    (DockerContainerNode, {"action": "explode"}),
-    (DockerContainerNode, {"action": "kill", "signal": "not a signal"}),
-    (DockerContainers, {"mode": "watch"}),
-    (DockerStats, {"interval": 1}),
-    (DockerLogs, {"container": ""}),
-    (DockerExec, {"command": ""}),
-    (DockerExec, {"command": "echo 'x"}),
-    (DockerRun, {"image": ""}),
-    (DockerRun, {"image": "busybox", "env": "NOPE"}),
-])
+@pytest.mark.parametrize(
+    ("cls", "config"),
+    [
+        (DockerHost, {"url": "tcp://1.2.3.4:2375"}),
+        (DockerEvents, {"label": "=x"}),
+        (DockerContainerNode, {"action": "explode"}),
+        (DockerContainerNode, {"action": "kill", "signal": "not a signal"}),
+        (DockerContainers, {"mode": "watch"}),
+        (DockerStats, {"interval": 1}),
+        (DockerLogs, {"container": ""}),
+        (DockerExec, {"command": ""}),
+        (DockerExec, {"command": "echo 'x"}),
+        (DockerRun, {"image": ""}),
+        (DockerRun, {"image": "busybox", "env": "NOPE"}),
+    ],
+)
 def test_bad_settings(cls, config) -> None:
     with pytest.raises(ValidationError):
         cls.Config.model_validate(config)
@@ -169,8 +192,14 @@ async def test_container_actions(wire, boxes) -> None:
     assert msg["payload"]["state"] == "exited" and msg["payload"]["running"] is False and msg["payload"]["name"] == name
     assert color(h) == "grey"
     await h.input({"action": "stop"})  # already stopped: not an error
-    for action, state in [("start", "running"), ("start", "running"), ("pause", "paused"), ("unpause", "running"),
-                          ("restart", "running"), ("kill", "exited")]:
+    for action, state in [
+        ("start", "running"),
+        ("start", "running"),
+        ("pause", "paused"),
+        ("unpause", "running"),
+        ("restart", "running"),
+        ("kill", "exited"),
+    ]:
         await h.input({"action": action})
         assert h.sent[-1][1]["payload"]["state"] == state, action
     assert h.sent[-1][1]["payload"]["exitCode"] == 137
@@ -286,7 +315,9 @@ async def test_stats_every_interval(wire, boxes, run_id) -> None:
 
 
 async def test_logs_follow_lines_and_streams(wire, boxes, run_id, docker) -> None:
-    name = await boxes("log", cmd=["sh", "-c", "echo old; sleep 1; echo one; echo err >&2; printf 'no newline'; sleep 3600"])
+    name = await boxes(
+        "log", cmd=["sh", "-c", "echo old; sleep 1; echo one; echo err >&2; printf 'no newline'; sleep 3600"]
+    )
     await asyncio.sleep(0.3)
     h = await wire(DockerLogs, {"container": name})
     await until(lambda: len(h.sent) >= 2, 10)
@@ -366,8 +397,17 @@ async def test_exec(wire, boxes) -> None:
 
 async def test_exec_options(wire, boxes) -> None:
     name = await boxes("exopt")
-    h = await wire(DockerExec, {"container": "x", "command": "echo $PWD $(id -u)", "shell": True, "append_payload": True,
-                                "user": "1000", "workdir": "/tmp"})
+    h = await wire(
+        DockerExec,
+        {
+            "container": "x",
+            "command": "echo $PWD $(id -u)",
+            "shell": True,
+            "append_payload": True,
+            "user": "1000",
+            "workdir": "/tmp",
+        },
+    )
     await h.input({"container": name, "payload": "; echo injected"})
     assert payloads(h, 0) == ["/tmp 1000 ; echo injected\n"] and payloads(h, 1) == [] and payloads(h, 2) == [0]
     plain = await wire(DockerExec, {"container": name, "command": "echo", "append_payload": True}, node_id="p")
@@ -419,8 +459,10 @@ async def test_pull_errors(wire) -> None:
 
 
 async def test_run_a_job(wire, docker) -> None:
-    h = await wire(DockerRun, {"image": "busybox", "command": "sh -c 'echo $GREETING; echo oops >&2; exit 2'",
-                               "env": "GREETING=hello\n"})
+    h = await wire(
+        DockerRun,
+        {"image": "busybox", "command": "sh -c 'echo $GREETING; echo oops >&2; exit 2'", "env": "GREETING=hello\n"},
+    )
     await h.input({"topic": "job"})
     assert payloads(h, 0) == ["hello\n"] and payloads(h, 1) == ["oops\n"] and payloads(h, 2) == [2]
     assert h.sent[-1][1]["timedOut"] is False and h.sent[-1][1]["topic"] == "job"
@@ -429,8 +471,11 @@ async def test_run_a_job(wire, docker) -> None:
 
 
 async def test_run_payload_shell_keep_and_timeout(wire, docker) -> None:
-    h = await wire(DockerRun, {"image": "busybox", "command": "echo", "shell": True, "append_payload": True,
-                               "remove": False}, node_id="keep")
+    h = await wire(
+        DockerRun,
+        {"image": "busybox", "command": "echo", "shell": True, "append_payload": True, "remove": False},
+        node_id="keep",
+    )
     try:
         await h.input({"payload": "$(id) ;x"})
         assert payloads(h, 0) == ["$(id) ;x\n"]
@@ -487,12 +532,20 @@ async def test_run_image_entrypoint_arguments(wire) -> None:
 async def test_widget_lists_and_acts(wire, boxes, run_id, docker) -> None:
     up = await boxes("wa")
     down = await boxes("wb", start=False)
-    h = await wire(DockerContainersWidget, {"label": f"{LABEL}={run_id}"})
+    h = await wire(DockerContainersWidget, {"with_label": f"{LABEL}={run_id}"})
     await until(lambda: [c["name"] for c in h.node.ui.value["containers"]] == [up, down])
     v = h.node.ui.value
     assert v["connected"] is True and v["buttons"] is True and v["error"] is None
     assert v["containers"][0]["state"] == "running" and set(v["containers"][0]) == {
-        "name", "id", "image", "state", "status", "health", "ports", "busy"}
+        "name",
+        "id",
+        "image",
+        "state",
+        "status",
+        "health",
+        "ports",
+        "busy",
+    }
 
     await h.widget({"action": "start", "container": down})
     assert h.sent[-1][1]["payload"] == {"action": "start", "container": down} and h.sent[-1][1]["topic"] == down

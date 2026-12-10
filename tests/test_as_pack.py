@@ -9,14 +9,20 @@ from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
-
 from wirefly.registry import default_registry
 from wirefly.server import create_app
 
 REPO = Path(__file__).resolve().parent.parent
 TYPES = {
-    "docker-events", "docker-container", "docker-containers", "docker-stats", "docker-logs", "docker-exec",
-    "docker-pull", "docker-run", "docker-containers-widget",
+    "docker-events",
+    "docker-container",
+    "docker-containers",
+    "docker-stats",
+    "docker-logs",
+    "docker-exec",
+    "docker-pull",
+    "docker-run",
+    "docker-containers-widget",
 }
 
 pytestmark = [
@@ -29,12 +35,18 @@ pytestmark = [
 def as_on_a_server(monkeypatch):
     """A Wirefly server does not have this repository on its path (pytest puts it there for the tests)."""
     monkeypatch.setattr(sys, "path", [p for p in sys.path if Path(p or ".").resolve() != REPO])
-    for name in [m for m in sys.modules if m.split(".")[0] in ("wirefly_docker", "docker_host", "docker_nodes", "docker_dashboard")]:
+    for name in [
+        m
+        for m in sys.modules
+        if m.split(".")[0] in ("wirefly_docker", "docker_host", "docker_nodes", "docker_dashboard")
+    ]:
         monkeypatch.delitem(sys.modules, name)
 
 
 def test_installs_as_a_pack(tmp_path, as_on_a_server) -> None:
-    head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=REPO, capture_output=True, text=True, check=True).stdout.strip()
+    head = subprocess.run(
+        ["git", "rev-parse", "HEAD"], cwd=REPO, capture_output=True, text=True, check=True
+    ).stdout.strip()
     project = tmp_path / "project"
     project.mkdir()
     before = list(sys.path)
@@ -51,7 +63,19 @@ def test_installs_as_a_pack(tmp_path, as_on_a_server) -> None:
             assert sorted(f["file"] for f in p["files"]) == ["docker_dashboard.py", "docker_host.py", "docker_nodes.py"]
             states = {c["id"]: c["state"] for c in p["checks"]}
             assert [k for k, v in states.items() if v not in ("ok", "warning")] == []
-            assert {"manifest", "name", "wirefly", "platform", "links", "nodes", "package", "requires", "widgets", "examples", "tests"} <= set(states)
+            assert {
+                "manifest",
+                "name",
+                "wirefly",
+                "platform",
+                "links",
+                "nodes",
+                "package",
+                "requires",
+                "widgets",
+                "examples",
+                "tests",
+            } <= set(states)
             assert client.post("/api/palette/install/git", json={"token": p["token"]}).status_code == 200
             types = {t["type"]: t for t in client.get("/api/node-types").json()}
             assert TYPES | {"docker-host"} <= set(types)

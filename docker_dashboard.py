@@ -28,7 +28,7 @@ class DockerContainersWidget(DockerNode):
     ### Configuration
     - **Dashboard page** — the page it shows on. **Label** — its title there. Default `Containers`.
     - **Container** — only the containers whose name matches, with `*` and `?`. Empty (default): all.
-    - **Label** — only the containers with this label, `key` or `key=value`
+    - **With label** — only the containers with this Docker label, `key` or `key=value`
       (e.g. `com.docker.compose.project=media`).
     - **Stopped too** — also show the containers that are not running. On by default.
     - **Buttons** — show the start, stop and restart buttons. On by default; off: a read-only list.
@@ -55,11 +55,12 @@ class DockerContainersWidget(DockerNode):
         group: str = page_field()
         label: str = Field(default="Containers", title="Label")
         container: str = Field(default="", title="Container", max_length=200, hint="* and ? match; empty: all")
-        label: str = Field(default="", title="Label", max_length=500, hint="key or key=value")
+        # not `label`: that is the card's title, as for every widget
+        with_label: str = Field(default="", title="With label", max_length=500, hint="key or key=value")
         every: bool = Field(default=True, title="Stopped too")
         buttons: bool = Field(default=True, title="Buttons")
 
-        _label = field_validator("label")(check_label)
+        _label = field_validator("with_label")(check_label)
 
     _dirty: asyncio.Event | None = None
     _busy: dict[str, str]
@@ -102,7 +103,7 @@ class DockerContainersWidget(DockerNode):
     async def _read(self) -> None:
         c = self.config
         try:
-            found = await listed(self.docker(), c.every, c.container, c.label)
+            found = await listed(self.docker(), c.every, c.container, c.with_label)
         except (DockerFailure, NotConnected) as exc:
             current = self.ui.value if isinstance(self.ui.value, dict) else {}
             self._show(current.get("containers") or [], connected=False, error=str(exc))
@@ -111,17 +112,19 @@ class DockerContainersWidget(DockerNode):
         self._show(found, connected=True, error=None)
 
     def _show(self, containers: list[dict[str, Any]], *, connected: bool, error: str | None) -> None:
-        self.ui.set({
-            "containers": [
-                {k: c.get(k) for k in ("name", "id", "image", "state", "status", "health", "ports")}
-                | {"busy": self._busy.get(c["name"])}
-                for c in containers
-            ],
-            "buttons": self.config.buttons,
-            "connected": connected,
-            "error": error,
-            "at": time.time(),
-        })
+        self.ui.set(
+            {
+                "containers": [
+                    {k: c.get(k) for k in ("name", "id", "image", "state", "status", "health", "ports")}
+                    | {"busy": self._busy.get(c["name"])}
+                    for c in containers
+                ],
+                "buttons": self.config.buttons,
+                "connected": connected,
+                "error": error,
+                "at": time.time(),
+            }
+        )
 
     async def on_widget(self, value: Any, send: SendFn) -> None:
         if not self.config.buttons or not isinstance(value, dict):

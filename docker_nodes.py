@@ -74,7 +74,9 @@ class DockerEvents(DockerNode):
 
     class Config(DockerNode.Config):
         events: Literal["state", "all"] = Field(default="state", title="Events")
-        container: str = Field(default="", title="Container", max_length=200, hint="* and ? match; empty: every container")
+        container: str = Field(
+            default="", title="Container", max_length=200, hint="* and ? match; empty: every container"
+        )
         label: str = Field(default="", title="Label", max_length=500, hint="key or key=value; empty: every container")
 
         _label = field_validator("label")(check_label)
@@ -146,11 +148,20 @@ class DockerContainerNode(DockerNode):
     outputs = 1
 
     class Config(DockerNode.Config):
-        container: str = Field(default="", title="Container", max_length=200, hint="name or id; msg.container replaces it")
-        action: Literal["start", "stop", "restart", "pause", "unpause", "kill"] = Field(default="restart", title="Action")
-        timeout: int = Field(default=10, ge=0, le=3600, title="Timeout", json_schema_extra=show_if(action=["stop", "restart"]))
+        container: str = Field(
+            default="", title="Container", max_length=200, hint="name or id; msg.container replaces it"
+        )
+        action: Literal["start", "stop", "restart", "pause", "unpause", "kill"] = Field(
+            default="restart", title="Action"
+        )
+        timeout: int = Field(
+            default=10, ge=0, le=3600, title="Timeout", json_schema_extra=show_if(action=["stop", "restart"])
+        )
         signal: str = Field(
-            default="SIGKILL", title="Signal", regex=r"(SIG)?[A-Z0-9+]+|\d+", hint="e.g. SIGKILL, SIGHUP, 9",
+            default="SIGKILL",
+            title="Signal",
+            regex=r"(SIG)?[A-Z0-9+]+|\d+",
+            hint="e.g. SIGKILL, SIGHUP, 9",
             json_schema_extra=show_if(action="kill"),
         )
 
@@ -207,8 +218,12 @@ class DockerContainers(DockerNode):
 
     class Config(DockerNode.Config):
         mode: Literal["list", "inspect"] = Field(default="list", title="Mode")
-        container: str = Field(default="", title="Container", max_length=200, hint="list: * and ? match; inspect: name or id")
-        label: str = Field(default="", title="Label", max_length=500, hint="key or key=value", json_schema_extra=show_if(mode="list"))
+        container: str = Field(
+            default="", title="Container", max_length=200, hint="list: * and ? match; inspect: name or id"
+        )
+        label: str = Field(
+            default="", title="Label", max_length=500, hint="key or key=value", json_schema_extra=show_if(mode="list")
+        )
         every: bool = Field(default=True, title="Stopped too", json_schema_extra=show_if(mode="list"))
 
         _label = field_validator("label")(check_label)
@@ -264,7 +279,9 @@ class DockerStats(DockerNode):
     outputs = 1
 
     class Config(DockerNode.Config):
-        container: str = Field(default="", title="Container", max_length=200, hint="name, * and ? match; empty: every running container")
+        container: str = Field(
+            default="", title="Container", max_length=200, hint="name, * and ? match; empty: every running container"
+        )
         label: str = Field(default="", title="Label", max_length=500, hint="key or key=value")
         interval: float = Field(default=0, ge=0, le=86400, title="Interval", description="seconds; 0: on input only")
 
@@ -461,8 +478,16 @@ class DockerExec(DockerNode):
     output_labels = ["stdout", "stderr", "exit code"]  # noqa: RUF012
 
     class Config(DockerNode.Config):
-        container: str = Field(default="", title="Container", max_length=200, hint="name or id; msg.container replaces it")
-        command: str = Field(default="uname -a", title="Command", check="required", max_length=10000, json_schema_extra={"format": "shell"})
+        container: str = Field(
+            default="", title="Container", max_length=200, hint="name or id; msg.container replaces it"
+        )
+        command: str = Field(
+            default="uname -a",
+            title="Command",
+            check="required",
+            max_length=10000,
+            json_schema_extra={"format": "shell"},
+        )
         append_payload: bool = Field(default=False, title="Append payload")
         shell: bool = Field(default=False, title="Use shell")
         user: str = Field(default="", title="User", max_length=100)
@@ -496,7 +521,9 @@ class DockerExec(DockerNode):
             self._running -= 1
         self.status("green" if code == 0 else "red", f"exit {code}")
         stdout, stderr = "".join(out[1]), "".join(out[2])
-        await send([{**msg, "payload": stdout}, {**msg, "payload": stderr} if stderr else None, {**msg, "payload": code}])
+        await send(
+            [{**msg, "payload": stdout}, {**msg, "payload": stderr} if stderr else None, {**msg, "payload": code}]
+        )
 
 
 # ---------------------------------------------------------------------------------------------- images
@@ -608,7 +635,10 @@ class DockerRun(DockerNode):
         timeout: float = Field(default=0, ge=0, le=86400, title="Timeout")
         remove: bool = Field(default=True, title="Remove")
         container_name: str = Field(
-            default="", title="Container name", max_length=200, regex=r"([a-zA-Z0-9][a-zA-Z0-9_.-]*)?",
+            default="",
+            title="Container name",
+            max_length=200,
+            regex=r"([a-zA-Z0-9][a-zA-Z0-9_.-]*)?",
             hint="letters, digits, _ . -; empty: made up by Docker",
         )
 
@@ -657,10 +687,10 @@ class DockerRun(DockerNode):
             if ctr is not None and (c.remove or not ended):  # a container cut short (redeploy) never stays
                 await asyncio.shield(remove(ctr))
         self.status("green" if code == 0 else "red", f"exit {code}" + (" (timeout)" if timed_out else ""))
-        await send([
-            {**msg, "payload": stdout},
-            {**msg, "payload": stderr} if stderr else None,
-            {**msg, "payload": code, "timedOut": timed_out},
-        ])
-
-
+        await send(
+            [
+                {**msg, "payload": stdout},
+                {**msg, "payload": stderr} if stderr else None,
+                {**msg, "payload": code, "timedOut": timed_out},
+            ]
+        )

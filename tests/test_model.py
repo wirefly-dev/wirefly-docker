@@ -54,7 +54,11 @@ def test_event_health_status_splits_its_detail() -> None:
 
 
 def test_event_exec_keeps_its_base_action() -> None:
-    raw = {**RAW_DIE, "Action": "exec_start: sh -c ls", "Actor": {"ID": "x", "Attributes": {"name": "db", "execID": "e1"}}}
+    raw = {
+        **RAW_DIE,
+        "Action": "exec_start: sh -c ls",
+        "Actor": {"ID": "x", "Attributes": {"name": "db", "execID": "e1"}},
+    }
     e = event_of(raw)
     assert e["action"] == "exec_start" and e["labels"] == {}
 
@@ -106,8 +110,14 @@ def test_label_matches(labels, wanted, ok) -> None:
 
 @pytest.mark.parametrize(
     ("name", "pattern", "ok"),
-    [("web", "", True), ("web", "web", True), ("web", "we", False), ("media-sonarr", "media-*", True),
-     ("web1", "web?", True), ("Web", "web", False)],
+    [
+        ("web", "", True),
+        ("web", "web", True),
+        ("web", "we", False),
+        ("media-sonarr", "media-*", True),
+        ("web1", "web?", True),
+        ("Web", "web", False),
+    ],
 )
 def test_name_matches(name, pattern, ok) -> None:
     assert name_matches(name, pattern) is ok
@@ -117,31 +127,43 @@ def test_name_matches(name, pattern, ok) -> None:
 
 
 def test_summary_of_listed() -> None:
-    s = summary_of_listed({
-        "Id": "abcdef0123456789",
-        "Names": ["/web"],
-        "Image": "nginx",
-        "State": "running",
-        "Status": "Up 3 hours (healthy)",
-        "Created": 1700000000,
-        "Ports": [
-            {"PrivatePort": 80, "PublicPort": 8080, "Type": "tcp", "IP": "0.0.0.0"},
-            {"PrivatePort": 80, "PublicPort": 8080, "Type": "tcp", "IP": "::"},
-            {"PrivatePort": 443, "Type": "tcp"},
-        ],
-        "Labels": {"a": "1"},
-    })
+    s = summary_of_listed(
+        {
+            "Id": "abcdef0123456789",
+            "Names": ["/web"],
+            "Image": "nginx",
+            "State": "running",
+            "Status": "Up 3 hours (healthy)",
+            "Created": 1700000000,
+            "Ports": [
+                {"PrivatePort": 80, "PublicPort": 8080, "Type": "tcp", "IP": "0.0.0.0"},
+                {"PrivatePort": 80, "PublicPort": 8080, "Type": "tcp", "IP": "::"},
+                {"PrivatePort": 443, "Type": "tcp"},
+            ],
+            "Labels": {"a": "1"},
+        }
+    )
     assert s == {
-        "name": "web", "id": "abcdef012345", "image": "nginx", "state": "running", "status": "Up 3 hours (healthy)",
-        "health": "healthy", "created": "2023-11-14T22:13:20Z",
-        "ports": ["0.0.0.0:8080->80/tcp", "443/tcp", ":::8080->80/tcp"], "labels": {"a": "1"},
+        "name": "web",
+        "id": "abcdef012345",
+        "image": "nginx",
+        "state": "running",
+        "status": "Up 3 hours (healthy)",
+        "health": "healthy",
+        "created": "2023-11-14T22:13:20Z",
+        "ports": ["0.0.0.0:8080->80/tcp", "443/tcp", ":::8080->80/tcp"],
+        "labels": {"a": "1"},
     }
 
 
 @pytest.mark.parametrize(
     ("status", "health"),
-    [("Up 1 second (health: starting)", "starting"), ("Up 2 hours (unhealthy)", "unhealthy"),
-     ("Up 2 hours", None), ("Exited (0) 1 minute ago", None)],
+    [
+        ("Up 1 second (health: starting)", "starting"),
+        ("Up 2 hours (unhealthy)", "unhealthy"),
+        ("Up 2 hours", None),
+        ("Exited (0) 1 minute ago", None),
+    ],
 )
 def test_listed_health_from_status_text(status, health) -> None:
     assert summary_of_listed({"Id": "x", "Names": ["/a"], "Status": status})["health"] == health
@@ -162,30 +184,54 @@ INSPECTED = {
     "Name": "/db",
     "Created": "2024-05-01T10:00:00.5Z",
     "RestartCount": 2,
-    "State": {"Status": "exited", "Running": False, "ExitCode": 1, "StartedAt": "2024-05-01T10:00:01Z",
-              "FinishedAt": "0001-01-01T00:00:00Z", "Health": {"Status": "unhealthy"}},
+    "State": {
+        "Status": "exited",
+        "Running": False,
+        "ExitCode": 1,
+        "StartedAt": "2024-05-01T10:00:01Z",
+        "FinishedAt": "0001-01-01T00:00:00Z",
+        "Health": {"Status": "unhealthy"},
+    },
     "Config": {"Image": "postgres:16", "Labels": {"x": "y"}, "Env": ["POSTGRES_PASSWORD=secret"]},
     "HostConfig": {"RestartPolicy": {"Name": "unless-stopped"}},
     "NetworkSettings": {
         "Networks": {"bridge": {"IPAddress": "172.17.0.2"}, "none": {"IPAddress": ""}},
         "Ports": {"5432/tcp": [{"HostIp": "127.0.0.1", "HostPort": "5432"}], "9000/tcp": None},
     },
-    "Mounts": [{"Type": "volume", "Name": "pg", "Source": "/var/lib/docker/volumes/pg/_data",
-                "Destination": "/var/lib/postgresql/data", "RW": True},
-               {"Type": "bind", "Source": "/etc/x", "Destination": "/x", "RW": False}],
+    "Mounts": [
+        {
+            "Type": "volume",
+            "Name": "pg",
+            "Source": "/var/lib/docker/volumes/pg/_data",
+            "Destination": "/var/lib/postgresql/data",
+            "RW": True,
+        },
+        {"Type": "bind", "Source": "/etc/x", "Destination": "/x", "RW": False},
+    ],
 }
 
 
 def test_summary_of_inspected() -> None:
     s = summary_of_inspected(INSPECTED)
     assert s == {
-        "name": "db", "id": "abcdef012345", "image": "postgres:16", "state": "exited", "running": False,
-        "health": "unhealthy", "exitCode": 1, "startedAt": "2024-05-01T10:00:01Z", "finishedAt": None,
-        "restartCount": 2, "restartPolicy": "unless-stopped", "created": "2024-05-01T10:00:00.5Z",
+        "name": "db",
+        "id": "abcdef012345",
+        "image": "postgres:16",
+        "state": "exited",
+        "running": False,
+        "health": "unhealthy",
+        "exitCode": 1,
+        "startedAt": "2024-05-01T10:00:01Z",
+        "finishedAt": None,
+        "restartCount": 2,
+        "restartPolicy": "unless-stopped",
+        "created": "2024-05-01T10:00:00.5Z",
         "ports": ["127.0.0.1:5432->5432/tcp", "9000/tcp"],
         "networks": {"bridge": "172.17.0.2", "none": None},
-        "mounts": [{"source": "/var/lib/docker/volumes/pg/_data", "target": "/var/lib/postgresql/data", "readOnly": False},
-                   {"source": "/etc/x", "target": "/x", "readOnly": True}],
+        "mounts": [
+            {"source": "/var/lib/docker/volumes/pg/_data", "target": "/var/lib/postgresql/data", "readOnly": False},
+            {"source": "/etc/x", "target": "/x", "readOnly": True},
+        ],
         "labels": {"x": "y"},
     }
 
@@ -208,8 +254,13 @@ def stats_sample(**over):
         "precpu_stats": {"cpu_usage": {"total_usage": 200_000_000}, "system_cpu_usage": 9_000_000_000},
         "memory_stats": {"usage": 300 * 2**20, "limit": 1024 * 2**20, "stats": {"inactive_file": 100 * 2**20}},
         "networks": {"eth0": {"rx_bytes": 1000, "tx_bytes": 200}, "eth1": {"rx_bytes": 1, "tx_bytes": 2}},
-        "blkio_stats": {"io_service_bytes_recursive": [
-            {"op": "read", "value": 4096}, {"op": "write", "value": 8192}, {"op": "Read", "value": 1}]},
+        "blkio_stats": {
+            "io_service_bytes_recursive": [
+                {"op": "read", "value": 4096},
+                {"op": "write", "value": 8192},
+                {"op": "Read", "value": 1},
+            ]
+        },
         "pids_stats": {"current": 7},
     }
     raw.update(over)
@@ -220,24 +271,41 @@ def test_stats_like_docker_stats() -> None:
     s = stats_of(stats_sample())
     assert s == {
         "cpu": 80.0,  # 0.2 s of 1 s of system time, on 4 CPUs
-        "memory": 200 * 2**20, "memoryLimit": 1024 * 2**20, "memoryPercent": 19.53,
-        "netRx": 1001, "netTx": 202, "blockRead": 4097, "blockWrite": 8192, "pids": 7,
+        "memory": 200 * 2**20,
+        "memoryLimit": 1024 * 2**20,
+        "memoryPercent": 19.53,
+        "netRx": 1001,
+        "netTx": 202,
+        "blockRead": 4097,
+        "blockWrite": 8192,
+        "pids": 7,
     }
 
 
 def test_stats_cgroup_v1_cache_and_percpu() -> None:
-    s = stats_of(stats_sample(
-        cpu_stats={"cpu_usage": {"total_usage": 300, "percpu_usage": [1, 2]}, "system_cpu_usage": 2000},
-        precpu_stats={"cpu_usage": {"total_usage": 100}, "system_cpu_usage": 1000},
-        memory_stats={"usage": 500, "limit": 1000, "stats": {"total_inactive_file": 100}},
-    ))
+    s = stats_of(
+        stats_sample(
+            cpu_stats={"cpu_usage": {"total_usage": 300, "percpu_usage": [1, 2]}, "system_cpu_usage": 2000},
+            precpu_stats={"cpu_usage": {"total_usage": 100}, "system_cpu_usage": 1000},
+            memory_stats={"usage": 500, "limit": 1000, "stats": {"total_inactive_file": 100}},
+        )
+    )
     assert s["cpu"] == 40.0 and s["memory"] == 400 and s["memoryPercent"] == 40.0
 
 
 def test_stats_first_sample_and_stopped_container() -> None:
     s = stats_of({"cpu_stats": {}, "precpu_stats": {}, "memory_stats": {}})
-    assert s == {"cpu": 0.0, "memory": 0, "memoryLimit": 0, "memoryPercent": 0.0,
-                 "netRx": 0, "netTx": 0, "blockRead": 0, "blockWrite": 0, "pids": 0}
+    assert s == {
+        "cpu": 0.0,
+        "memory": 0,
+        "memoryLimit": 0,
+        "memoryPercent": 0.0,
+        "netRx": 0,
+        "netTx": 0,
+        "blockRead": 0,
+        "blockWrite": 0,
+        "pids": 0,
+    }
 
 
 def test_stats_never_negative() -> None:
@@ -248,8 +316,17 @@ def test_stats_never_negative() -> None:
 # ---------------------------------------------------------------------------------------------- settings
 
 
-@pytest.mark.parametrize("url", ["", "  ", "unix:///var/run/docker.sock", "ssh://pi@raspberrypi.local",
-                                 "ssh://pi@host:2222", "npipe:////./pipe/docker_engine"])
+@pytest.mark.parametrize(
+    "url",
+    [
+        "",
+        "  ",
+        "unix:///var/run/docker.sock",
+        "ssh://pi@raspberrypi.local",
+        "ssh://pi@host:2222",
+        "npipe:////./pipe/docker_engine",
+    ],
+)
 def test_good_urls(url) -> None:
     assert check_url(url) == url.strip()
 
@@ -260,11 +337,18 @@ def test_bad_urls(url) -> None:
         check_url(url)
 
 
-@pytest.mark.parametrize(("image", "full"), [
-    ("nginx", "nginx:latest"), ("nginx:1.27", "nginx:1.27"), ("ghcr.io/o/app", "ghcr.io/o/app:latest"),
-    ("localhost:5000/app", "localhost:5000/app:latest"), ("localhost:5000/app:v2", "localhost:5000/app:v2"),
-    ("alpine@sha256:abc", "alpine@sha256:abc"), (" busybox ", "busybox:latest"),
-])
+@pytest.mark.parametrize(
+    ("image", "full"),
+    [
+        ("nginx", "nginx:latest"),
+        ("nginx:1.27", "nginx:1.27"),
+        ("ghcr.io/o/app", "ghcr.io/o/app:latest"),
+        ("localhost:5000/app", "localhost:5000/app:latest"),
+        ("localhost:5000/app:v2", "localhost:5000/app:v2"),
+        ("alpine@sha256:abc", "alpine@sha256:abc"),
+        (" busybox ", "busybox:latest"),
+    ],
+)
 def test_with_tag(image, full) -> None:
     assert with_tag(image) == full
 
