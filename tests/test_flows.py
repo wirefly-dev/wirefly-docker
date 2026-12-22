@@ -69,7 +69,9 @@ async def test_every_check_of_the_test_flows_passes(tmp_path: Path) -> None:
         failed = {c: rt.statuses.get(c) for c in checks if (rt.statuses.get(c) or {}).get("text") != "as expected"}
         assert not failed, "checks not as expected:\n" + "\n".join(f"  {c}: {s}" for c, s in failed.items())
         await asyncio.sleep(0.3)  # the Summary tab counted every check through the link channel
-        assert (rt.statuses.get("summary-count") or {}).get("color") == "green", rt.statuses.get("summary-count")
+        assert (rt.statuses.get("docker-summary-count") or {}).get("color") == "green", rt.statuses.get(
+            "docker-summary-count"
+        )
         widget = rt.widget_values.get("read-widget") or {}
         assert widget.get("connected") is True, widget
     finally:

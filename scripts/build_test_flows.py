@@ -288,10 +288,10 @@ def build() -> None:
     flows_dir.mkdir(parents=True)
     host_id = "host-connects-node"
     layouts = [
-        {"id": "summary-light", "x": 0, "y": 0, "w": 3, "h": 1},
-        {"id": "summary-text", "x": 3, "y": 0, "w": 9, "h": 1},
+        {"id": "docker-summary-light", "x": 0, "y": 0, "w": 3, "h": 1},
+        {"id": "docker-summary-text", "x": 3, "y": 0, "w": 9, "h": 1},
     ]
-    order = ["summary"]
+    order = ["docker-summary"]
 
     for tab, (title, about) in TABS.items():
         (flows_dir / tab).mkdir()
@@ -415,39 +415,48 @@ def build() -> None:
         order.append(tab)
 
     total = len(CHECKS)
-    (flows_dir / "summary").mkdir()
-    (flows_dir / "summary" / "summary-count.py").write_text(SUMMARY_CODE.format(total=total))
+    (flows_dir / "docker-summary").mkdir()
+    (flows_dir / "docker-summary" / "docker-summary-count.py").write_text(SUMMARY_CODE.format(total=total))
     summary = {
-        "id": "summary",
+        "id": "docker-summary",
         "label": "Summary",
         "nodes": [
             node(
-                "summary-about",
+                "docker-summary-about",
                 "comment",
                 0,
                 -90,
                 {"name": "Summary", "text": f"Every check reports here through the link channel `{CHANNEL}`."},
             ),
-            node("summary-in", "link-in", 0, 0, {"name": "results", "channel": CHANNEL}, [["summary-count"]]),
             node(
-                "summary-count",
+                "docker-summary-in",
+                "link-in",
+                0,
+                0,
+                {"name": "results", "channel": CHANNEL},
+                [["docker-summary-count"]],
+            ),
+            node(
+                "docker-summary-count",
                 "function",
                 230,
                 0,
-                {"name": "count the results", "code": {"$file": "summary/summary-count.py"}},
-                [["summary-light", "summary-text"]],
+                {"name": "count the results", "code": {"$file": "docker-summary/docker-summary-count.py"}},
+                [["docker-summary-light", "docker-summary-text"]],
             ),
             node(
-                "summary-light",
+                "docker-summary-light",
                 "ui-light",
                 460,
                 0,
                 {"name": "All tests", "group": "Tests", "label": "All tests", "property": "ok"},
             ),
-            node("summary-text", "ui-text", 460, 90, {"name": "Results", "group": "Tests", "label": "Results"}),
+            node("docker-summary-text", "ui-text", 460, 90, {"name": "Results", "group": "Tests", "label": "Results"}),
         ],
     }
-    (flows_dir / "summary.yaml").write_text(yaml.safe_dump(summary, sort_keys=False, allow_unicode=True, width=110))
+    (flows_dir / "docker-summary.yaml").write_text(
+        yaml.safe_dump(summary, sort_keys=False, allow_unicode=True, width=110)
+    )
 
     rows = 1 + (total + 3) // 4
     layouts.append({"id": "read-widget", "x": 0, "y": rows, "w": 12, "h": 4})

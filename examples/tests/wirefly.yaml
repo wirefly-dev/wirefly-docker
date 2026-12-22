@@ -1,6 +1,6 @@
 name: docker-tests
 flows:
-- summary
+- docker-summary
 - host
 - box
 - watch
